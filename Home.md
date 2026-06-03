@@ -6,7 +6,7 @@ Modern PHP 8.4 library for PDF generation. Pure PHP, no external runtime depende
 
 ## What works today
 
-- **Documents** - Standard page formats (A4, Letter, Legal, custom), portrait or landscape, multi-page, metadata, password protection (40-bit and 128-bit), and viewer hints (initial zoom, page layout, bookmarks panel).
+- **Documents** - Standard page formats (A4, Letter, Legal, custom), portrait or landscape, multi-page, metadata, password protection (AES-256, PDF 2.0), and viewer hints (initial zoom, page layout, bookmarks panel).
 - **Coordinates** - Millimetres by default, origin at top-left (Y axis pointing down). Switch to PDF points with `Unit::PT`.
 - **Graphics** - Lines, rectangles, circles, paths, fill/stroke, dashed lines, line caps and joins, transforms (translate, rotate, scale), save/restore graphics state.
 - **Text** - The 12 standard PDF fonts (Helvetica, Times, Courier in regular/bold/italic/bold-italic), multi-line text, configurable leading, Western Latin including accents and typographic characters.
