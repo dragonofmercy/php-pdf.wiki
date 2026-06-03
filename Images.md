@@ -35,6 +35,7 @@ $page->image('logo.png', x: 150, y: 20, w: 30, h: 15);
 | `y` | `float\|null` | Top edge in the document unit. Defaults to the current cursor Y if omitted. |
 | `w` | `float\|null` | Width in the document unit. See dimension rules below. |
 | `h` | `float\|null` | Height in the document unit. See dimension rules below. |
+| `ln` | `NextPosition` | Where the cursor lands after the image. Defaults to `NextPosition::RIGHT`. See Cursor flow below. |
 
 The method returns `$this` (the `Page`) for chaining.
 
@@ -46,6 +47,28 @@ The method returns `$this` (the `Page`) for chaining.
 | provided | omitted | Height derived to preserve the aspect ratio. |
 | omitted | provided | Width derived to preserve the aspect ratio. |
 | omitted | omitted | Intrinsic pixel size at 72 DPI: 1 pixel = 1 point ~ 0.353 mm. |
+
+## Cursor flow
+
+Like `cell()`, `image()` reads the cursor when `x` / `y` are omitted and advances it after drawing. The `ln` parameter controls where it lands. The default is `RIGHT` (unlike `barcode()`, which defaults to `NONE`), so chained images without an explicit `x` flow left to right.
+
+| Value | Behavior |
+|-------|----------|
+| `NextPosition::RIGHT` | Cursor moves to the right edge of the image (default) |
+| `NextPosition::NEWLINE` | Cursor returns to the row's start X and drops below the image |
+| `NextPosition::BELOW` | Cursor moves below the image, same X |
+| `NextPosition::NONE` | Cursor is left untouched (stamps / overlays) |
+
+```php
+use DragonOfMercy\PhpPdf\NextPosition;
+
+$page->setXY(20, 20);
+$page->image('a.png', w: 30, h: 20);                            // RIGHT (default): next image flows right
+$page->image('b.png', w: 30, h: 20, ln: NextPosition::NEWLINE); // drop to a new row at the start X
+$page->image('c.png', w: 30, h: 20);                            // sits on the new row
+```
+
+`image()` does not auto-page-break: when stacking images that may overflow, manage `y` or call `$doc->addPage()` yourself.
 
 ## `Image` factories
 
