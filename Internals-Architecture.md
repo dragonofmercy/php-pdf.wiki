@@ -1,6 +1,6 @@
 # Internals: Architecture
 
-This page describes the core architecture of phppdf for contributors and library maintainers. Read [README](https://github.com/dragonofmercy/phppdf) and the public API pages first.
+This page describes the core architecture of phppdf for contributors and library maintainers. Read the [Home](Home) page and the public API pages first.
 
 ## Architecture
 
