@@ -150,6 +150,7 @@ The quiet zone mandated by each standard is already included in the `$w` / `$h` 
 
 ## See also
 
+- [Examples](Examples) - see `example-labels.php`
 - [Standalone SVG Barcode Export](Standalone-SVG-Barcode-Export)
 - [Images](Images)
 - [Getting Started](Getting-Started)

@@ -110,5 +110,6 @@ The same four dimension rules apply. Caching works identically: one SVG embed, N
 
 ## See also
 
+- [Examples](Examples) - see `example-catalog.php`
 - [SVG Support](SVG-Support)
 - [Tables](Tables)

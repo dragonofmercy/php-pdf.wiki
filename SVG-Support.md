@@ -142,6 +142,7 @@ $page->image($brand, x: 20, y: 80, w: 60);
 
 ## See also
 
+- [Examples](Examples) - see `example-svg-poster.php`
 - [Images](Images)
 - [Internals: Images and SVG](Internals-Images-and-SVG)
 - [Barcodes and QR Codes](Barcodes-and-QR-Codes)

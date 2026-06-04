@@ -9,7 +9,7 @@ use DragonOfMercy\PhpPdf\Document;
 use DragonOfMercy\PhpPdf\Markdown\MarkdownStyle;
 
 $doc = new Document();
-$doc->setAutoPageBreak(true, 15);
+$doc->setAutoPageBreak(true);
 $page = $doc->addPage();
 $page->setFont($doc->getFont('Helvetica'), 10);
 
@@ -40,14 +40,14 @@ Page::markdown(
     ?float        $y     = null,
     ?float        $width = null,
     ?MarkdownStyle $style = null,
-    NextPosition  $ln    = NextPosition::NONE,
+    NextPosition  $ln    = NextPosition::BELOW,
 ): void
 ```
 
 - `$x` / `$y` - cursor position in the document unit; defaults to the current cursor position.
 - `$width` - render width; defaults to the page width minus the right margin minus `$x`.
 - `$style` - styling configuration (see below); defaults to `MarkdownStyle::default()`.
-- `$ln` - cursor advance after rendering (`NONE`, `NEWLINE`, or `BELOW`).
+- `$ln` - cursor advance after rendering. Defaults to `BELOW` (the cursor moves to the block's left edge, just under the content) so consecutive `markdown()` / `cell()` calls flow down the page. Pass `NONE` to leave the cursor where it was, or `NEWLINE`.
 
 When `setAutoPageBreak(true)` is active, `Page::markdown()` will emit new pages as required. When auto-break is off, the entire block is rendered atomically on the current page, which may overflow.
 
@@ -111,5 +111,6 @@ The following are silently skipped or rendered as literal text - they never caus
 
 ## See also
 
+- [Examples](Examples) - see `example-report.php`
 - [Cells](Cells)
 - [Text and Fonts](Text-and-Fonts)

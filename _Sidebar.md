@@ -1,6 +1,7 @@
 ### Getting Started
 - [Home](Home)
 - [Getting Started](Getting-Started)
+- [Examples](Examples)
 
 ### Content & Layout
 - [Text and Fonts](Text-and-Fonts)

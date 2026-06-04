@@ -16,7 +16,7 @@ use DragonOfMercy\PhpPdf\Table\TableStyle;
 use DragonOfMercy\PhpPdf\TextAlign;
 
 $doc = new Document();
-$doc->setAutoPageBreak(true, 15);
+$doc->setAutoPageBreak(true);
 $page = $doc->addPage();
 $page->setFont($doc->getFont('Helvetica'), 10);
 
@@ -63,8 +63,9 @@ $result = $page->table($columns, $rows, x: 15, y: 30, width: 180, style: $style)
 | `y` | `float` | Top edge in the document unit. |
 | `width` | `float` | Total table width. Fixed columns are subtracted first; fill columns share the remainder. |
 | `style` | `TableStyle` | Presentation and pagination config. Optional; defaults to `TableStyle::default()`. |
+| `ln` | `NextPosition` | Cursor advance after the table. Defaults to `BELOW` (cursor moves to the table's left edge, just under the last row) so content flows beneath it. Pass `NONE` to leave the cursor untouched. |
 
-The method returns a `TableResult` with public properties `rowCount`, `pageCount`, `page`, `x`, and `y`.
+The method returns a `TableResult` with public properties `rowCount`, `pageCount`, `page`, `x`, and `y`. Regardless of `ln`, `TableResult::$y` always reports the position just below the last row, so you can anchor a totals block there explicitly.
 
 ## Column
 
@@ -137,5 +138,6 @@ When `Document::setAutoPageBreak(true)` is active, a new page is started automat
 
 ## See also
 
+- [Examples](Examples) - see `example-invoice.php`
 - [Cells](Cells)
 - [Images](Images)
