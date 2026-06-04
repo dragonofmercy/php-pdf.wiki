@@ -75,7 +75,7 @@ The method returns a `TableResult` with public properties `rowCount`, `pageCount
 |--------|-------------|
 | `->width(float $mm)` | Fixed width in the document unit. Mutually exclusive with `->fill()`. |
 | `->fill(int $weight = 1)` | Fill policy: takes a proportional share of the remaining width. Multiple fill columns divide by weight. Mutually exclusive with `->width()`. |
-| `->align(TextAlign $align)` | Default horizontal alignment for data cells in this column. |
+| `->align(TextAlign $align)` | Default horizontal alignment for data cells in this column (`LEFT`, `CENTER`, `RIGHT`, `JUSTIFY`). `JUSTIFY` fills wrapped cells to the column width, leaving each cell's last line ragged - see [Justified text](Cells#justified-text). |
 | `->verticalAlign(VerticalAlign $v)` | Default vertical alignment for data cells. |
 | `->padding(CellPadding $p)` | Default padding override for every cell in this column. |
 

@@ -61,7 +61,7 @@ $page->cell(x: 20, y: 95, text: 'Auto-sized label', border: Border::all());
 | `text` | `string` | Cell content; `\n` forces a line break |
 | `border` | `Border` | Border descriptor; `Border::all()`, `Border::none()`, `Border::sides(...)` |
 | `fill` | `Color` | Background fill color |
-| `align` | `TextAlign` | Horizontal alignment (`LEFT`, `CENTER`, `RIGHT`) |
+| `align` | `TextAlign` | Horizontal alignment (`LEFT`, `CENTER`, `RIGHT`, `JUSTIFY`) |
 | `verticalAlign` | `VerticalAlign` | Vertical alignment (`TOP`, `MIDDLE`, `BOTTOM`) |
 | `textColor` | `Color` | Text color override for this cell |
 | `fit` | `Fit` | Overflow strategy: `NONE` (word-wrap, default), `CONDENSE` (Tz scaling), `SHRINK` (reduce font size) |
@@ -69,6 +69,18 @@ $page->cell(x: 20, y: 95, text: 'Auto-sized label', border: Border::all());
 | `ln` | `NextPosition` | Cursor position after rendering (see [Cursor flow](#cursor-flow-with-ln)) |
 
 When `w` is omitted the cell auto-sizes its width to fit the longest line of `text` plus horizontal padding. Omitting both `w` and `text` raises an error.
+
+### Justified text
+
+`TextAlign::JUSTIFY` fills each wrapped line to the cell's inner width by widening the gaps between words. The last line of every paragraph (text between `\n`, including a single short line) stays left-aligned, following standard typographic practice. Justification needs a fixed width and the default `Fit::NONE` word-wrap: an auto-width cell (no `w`), or `Fit::CONDENSE` / `Fit::SHRINK`, falls back to left alignment. It works the same for the standard 14 fonts and embedded custom fonts.
+
+```php
+$page->cell(
+    w: 80,
+    text: 'Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt.',
+    align: TextAlign::JUSTIFY,
+);
+```
 
 ## CellResult
 
