@@ -29,6 +29,7 @@ can see what each script produces before running it.
 | [example-labels.php](https://github.com/dragonofmercy/php-pdf/blob/main/examples/example-labels.php) | [view PDF](https://github.com/dragonofmercy/php-pdf/blob/main/examples/example-labels.pdf) | Shipping labels | Custom page dimensions, Code 128 + QR [barcodes](Barcodes-and-QR-Codes), tight text layout |
 | [example-catalog.php](https://github.com/dragonofmercy/php-pdf/blob/main/examples/example-catalog.php) | [view PDF](https://github.com/dragonofmercy/php-pdf/blob/main/examples/example-catalog.pdf) | Product catalogue | Card grid of [cells](Cells), embedded [raster image](Images) reused across cards, clickable [links](Bookmarks-and-Hyperlinks) |
 | [example-svg-poster.php](https://github.com/dragonofmercy/php-pdf/blob/main/examples/example-svg-poster.php) | [view PDF](https://github.com/dragonofmercy/php-pdf/blob/main/examples/example-svg-poster.pdf) | Vector poster | Full-page inline [SVG](SVG-Support): gradients, shapes, selectable text |
+| [example-financials.php](https://github.com/dragonofmercy/php-pdf/blob/main/examples/example-financials.php) | [view PDF](https://github.com/dragonofmercy/php-pdf/blob/main/examples/example-financials.pdf) | Quarterly financials | [Table](Tables) cell spanning: grouped headers (H1 / H2 band over quarter columns, rising "Item" header) and full-width section banners via `colSpan` |
 
 ## See also
 
