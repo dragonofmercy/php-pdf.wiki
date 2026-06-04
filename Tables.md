@@ -89,6 +89,56 @@ A row value may be:
 - **`Cell::of(string|\Stringable $text)`** - text cell with optional style overrides: `->bold()`, `->align()`, `->verticalAlign()`, `->textColor()`, `->fill()`, `->padding()`.
 - **`Cell::image(Image|string $src, ?float $w = null, ?float $h = null)`** - image cell. Aspect ratio is preserved and the image is clamped to the inner cell box. Defaults to `TextAlign::CENTER` / `VerticalAlign::MIDDLE`. A plain path string is accepted as `$src` (equivalent to `Image::fromFile($path)`).
 
+## Cell spanning (colspan)
+
+`Cell::of('x')->colSpan($n)` makes a data cell span `$n` adjacent columns to its
+right. The merged cell is drawn once at the summed width of the covered columns;
+its border and fill cover the whole span, with no internal column edges. Any
+value present under a covered column's key in that row is ignored. Spanning never
+changes pagination (the table still breaks row by row). `$n` must be `>= 1`, and
+the span may not run past the last column (both throw `PdfException`).
+
+```php
+$page->table(
+    columns: [
+        Column::of('a', 'Q1')->width(40)->align(TextAlign::RIGHT),
+        Column::of('b', 'Q2')->width(40)->align(TextAlign::RIGHT),
+        Column::of('c', 'Q3')->width(40)->align(TextAlign::RIGHT),
+    ],
+    rows: [
+        ['a' => '100', 'b' => '120', 'c' => '90'],
+        ['a' => '110', 'b' => '130', 'c' => '95'],
+        ['a' => Cell::of('Total year: 870')->colSpan(3)->bold()->align(TextAlign::CENTER)],
+    ],
+    x: 20, y: 30, width: 120,
+);
+```
+
+## Grouped headers
+
+`TableStyle::withColumnGroups(ColumnGroup ...$groups)` adds a band of group labels
+above the per-column header row. Each `ColumnGroup::of($label, $span)` spans
+`$span` columns; `ColumnGroup::spacer($span = 1)` is an unlabeled group that lets
+the column header beneath it rise to fill both bands (use it for a standalone
+leading column such as "Name"). The groups must cover every column exactly (the
+sum of their spans must equal the column count, else `PdfException`). A group cell
+inherits the header style and can override it with `->fill()`, `->textColor()`,
+`->bold()`, and `->align()`. The band repeats with the header on each continuation
+page when `withRepeatHeader(true)` (the default) is set.
+
+```php
+use DragonOfMercy\PhpPdf\Table\ColumnGroup;
+
+$style = TableStyle::default()
+    ->withHeader(fill: Color::gray(238), bold: true)
+    ->withColumnGroups(
+        ColumnGroup::spacer(),                          // the "Name" column rises across both bands
+        ColumnGroup::of('Q1', 3)->fill(Color::gray(220)),
+        ColumnGroup::of('Q2', 3)->fill(Color::gray(220)),
+    );
+// columns: name (40), jan, feb, mar, apr, may, jun (20 each) -> spacer(1) + 3 + 3 = 7 columns
+```
+
 ## TableStyle
 
 Build from `TableStyle::default()` and chain `with*` methods. All methods return a new immutable `TableStyle`.
@@ -133,7 +183,7 @@ When `Document::setAutoPageBreak(true)` is active, a new page is started automat
 
 ## Limitations
 
-- No cell spanning: `colspan` and `rowspan` are not supported.
+- No vertical cell spanning: `rowspan` is not supported (horizontal `colSpan` and grouped headers are - see above).
 - No content-derived auto-width: every column must have an explicit `->width()` or `->fill()` policy.
 
 ## See also
