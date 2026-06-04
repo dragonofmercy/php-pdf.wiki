@@ -6,6 +6,7 @@
 ### Content & Layout
 - [Text and Fonts](Text-and-Fonts)
 - [Cells](Cells)
+- [Columns](Columns)
 - [Tables](Tables)
 - [Graphics](Graphics)
 - [Images](Images)
