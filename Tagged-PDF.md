@@ -138,7 +138,7 @@ $doc->save('accessible.pdf');
 - **Set a document title** with `$doc->metadata()->title('...')`. PDF/UA shows the title (not the file name) in the window bar.
 - **Give every figure alternate text.** Pass `image(alt: '...')`. For a purely decorative image, pass `image(decorative: true)` instead - it is marked as an artifact and needs no alt text.
 - **Not skip heading levels.** Going from `#` straight to `###` (H1 to H3) throws; keep headings contiguous.
-- **Not use link annotations yet.** Conformant link tagging is a later phase; until then a UA document with links is rejected (use `enableTagging()` if you need links without UA conformance).
+- **Tag your links.** Make hyperlinks with `cell(link: ...)` (which tags them - see below), not the low-level `Page::link()` area annotation. A UA document that contains an untagged `Page::link()` is rejected.
 
 ### Alternate text and decorative images
 
@@ -148,6 +148,32 @@ $page->image('divider.png', x: 20, y: 40, w: 170, h: 1, decorative: true);      
 ```
 
 Passing both `alt:` and `decorative: true` is a contradiction and throws.
+
+### Accessible hyperlinks
+
+A UA-conformant link must be reachable from the structure tree: a `<Link>`
+element holding the link text and an object reference (`/OBJR`) to the
+annotation, which in turn carries a description. `cell(link: ...)` produces all
+of that in one call - it draws the text, makes the cell box clickable, and (when
+tagging is on) tags it as a `<Link>`.
+
+```php
+use DragonOfMercy\PhpPdf\Outline\Link;
+use DragonOfMercy\PhpPdf\Outline\Destination;
+
+// External hyperlink. linkAlt becomes the annotation /Contents; it defaults to the cell text.
+$page->cell(w: 70, h: 8, text: 'Visit example.com', link: Link::url('https://example.com'), linkAlt: 'Example home page');
+
+// Internal jump to another page.
+$page->cell(w: 70, h: 8, text: 'Back to the cover', link: Link::destination(Destination::page(0)));
+```
+
+The `link:` parameter also works without tagging (it just makes the cell
+clickable). `linkAlt` without `link`, or `link` with no width/height, throws.
+
+The low-level `Page::link(x, y, w, h, $link)` (a bare clickable rectangle with
+no associated text) is **not** tagged and is rejected under `enablePdfUA()`; use
+`cell(link: ...)` for accessible links.
 
 ### What `enablePdfUA()` adds on top of tagging
 
@@ -160,14 +186,14 @@ Passing both `alt:` and `decorative: true` is a contradiction and throws.
 
 `enablePdfUA()` makes documents built from `cell()`, `table()`, `markdown()`, and `image()` validate as PDF/UA-1. A few areas are still deferred:
 
-- **Link / annotation tagging.** Conformant links (`<Link>` structure elements with `OBJR` references and per-annotation `/StructParent`) are the next phase; until then `enablePdfUA()` rejects a document that has link annotations.
+- **Area and image hyperlinks.** Text links via `cell(link: ...)` are tagged and conformant. The low-level `Page::link()` area annotation (e.g. a clickable region over an image) is not yet tagged and is rejected under `enablePdfUA()`; `markdown()` inline links are not yet tagged either.
 - **Image-in-table cells** are not individually tagged.
 - **Encryption / signatures with UA** are not validated against veraPDF; the guard does not reject them, but conformance of an encrypted or signed UA document is unverified.
 - **PDF/A level "a".** Tagging composes with PDF/A-2 and PDF/A-3 (levels b and u); tagged PDF/A (level "a") builds on this work and is a later phase.
 
 ## Validation
 
-The library ships golden tests (`tests/Golden/TaggingGoldenTest.php`) that render tagged cell, figure, table, Markdown, and a full UA document, each `qpdf --check`-validated. A dedicated test (`tests/Golden/VeraPdfUa1Test.php`) renders the UA document and runs it through the veraPDF `ua1` profile, asserting `isCompliant`. The qpdf and veraPDF checks auto-skip when the tools are absent. Run them with:
+The library ships golden tests (`tests/Golden/TaggingGoldenTest.php`) that render tagged cell, figure, table, Markdown, a full UA document, and a UA document with tagged links, each `qpdf --check`-validated. A dedicated test (`tests/Golden/VeraPdfUa1Test.php`) renders the UA documents (including the one with links) and runs them through the veraPDF `ua1` profile, asserting `isCompliant`. The qpdf and veraPDF checks auto-skip when the tools are absent. Run them with:
 
 ```bash
 cd build/
