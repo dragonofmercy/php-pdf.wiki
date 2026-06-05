@@ -29,6 +29,7 @@
 ### Security & Archival
 - [Digital Signatures](Digital-Signatures)
 - [PDF/A Conformance](PDF-A-Conformance)
+- [Tagged PDF and Accessibility](Tagged-PDF)
 
 ### Internals
 - [Architecture](Internals-Architecture)

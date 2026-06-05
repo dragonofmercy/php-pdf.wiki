@@ -22,6 +22,7 @@ Modern PHP 8.4 library for PDF generation. Pure PHP, no external runtime depende
 - **Markdown** - CommonMark core subset rendered via `Page::markdown()` (flowing, with automatic page breaks) or `cell(markdown: true)` (auto-sized cell). Configurable through `MarkdownStyle`.
 - **Tables** - `Page::table()`: fixed or `fill` column widths, automatic page-break with repeated header row, zebra striping, configurable borders, per-column alignment and padding, conditional per-cell style callback, text or image cells.
 - **PDF/A archival conformance** - ISO 19005-2 (PDF/A-2b, PDF/A-2u) and ISO 19005-3 (PDF/A-3b, PDF/A-3u) with one call (`$doc->enablePdfA(PdfALevel::A2B)`). Attach associated files (e.g. Factur-X XML) for PDF/A-3. Validated against veraPDF.
+- **Tagged PDF (accessibility)** - opt-in structure tagging with `$doc->enableTagging()`. Cells, images, tables, and Markdown are tagged automatically into a logical structure tree (`StructTreeRoot`, `MarkInfo`, ParentTree, marked content), with an optional document language. Phase 1 toward PDF/UA; alternate text and full conformance come later.
 
 ## Installation
 
