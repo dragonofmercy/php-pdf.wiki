@@ -107,27 +107,71 @@ When tagging is enabled the serializer adds, in one deterministic pass:
 4. **A ParentTree** linking every MCID back to its structure element, plus a `/StructParents` entry on each page.
 5. **`/Tabs /S`** on each page, so the tab order follows structure order.
 
-The result is a well-formed tagged PDF (validated structurally and qpdf-clean).
+The result is a well-formed tagged PDF (validated structurally and qpdf-clean). For a document that also validates as *conformant* PDF/UA-1, use `enablePdfUA()` (below).
 
-## Current limitations and roadmap
+## PDF/UA-1 conformance with `enablePdfUA()`
 
-Tagging ships in phases. This is **Phase 1**: it produces a sound structure tree for the common content types, but it is **not yet PDF/UA-1 conformant**. The following are deliberately deferred to a later phase:
+`enableTagging()` builds a well-formed structure tree, but a *conformant* accessible PDF must do more: mark every non-structural mark as an artifact, give every figure alternate text, embed all fonts, advertise its title, and so on. `Document::enablePdfUA()` turns all of that on. It implies `enableTagging()` (everything above still applies) and additionally makes the output validate as **PDF/UA-1** (ISO 14289-1), checked with the veraPDF `ua1` profile.
 
-- **No alternate text yet.** Figures (`<Figure>`) and links carry no `/Alt`. Because PDF/UA-1 requires alternate text on non-text content, the output is not yet UA-1 conformant.
-- **Links are not tagged yet.** There is no `<Link>` structure element or `OBJR` linking annotations into the tree.
-- **Decorative content is not marked as `/Artifact` yet.** Headers and footers, table borders and fills, and list markers are not yet flagged as artifacts.
-- **Page-break and image-in-table edges.** A block that flows across a page break has its marked content on the starting page only, and an image placed inside a table cell is not tagged.
-- **PDF/A level "a".** Tagging composes with PDF/A-2 and PDF/A-3 (levels b and u); tagged PDF/A (level "a") is a later phase.
+```php
+use DragonOfMercy\PhpPdf\Document;
+use DragonOfMercy\PhpPdf\Font;
 
-These items - alternate text, link tagging, artifacts, and full PDF/UA-1 conformance - are the next steps on the accessibility roadmap.
+$doc = new Document();
+$doc->metadata()->title('Quarterly report');             // required (see below)
+$doc->registerFontFamily('Body', regular: 'DejaVuSans.ttf');  // embedded font required
+$doc->enablePdfUA('en-US');
+
+$page = $doc->addPage();
+$page->setFont(Font::custom('Body'), 12);
+$page->markdown("# Quarterly report\n\nRevenue grew 12% this quarter.");
+$page->image('chart.png', x: 20, y: 80, w: 60, h: 40, alt: 'Revenue chart, Q1 to Q4');
+
+$doc->save('accessible.pdf');
+```
+
+### Requirements enforced by the guard
+
+`enablePdfUA()` is fail-fast: at `output()` a conformance guard throws a `PdfException` with an actionable message rather than emit a non-conformant file. You must:
+
+- **Embed every font.** The non-embeddable standard-14 fonts (Helvetica, Times, ...) are rejected, exactly as under PDF/A. Register a real font with `registerFontFamily()` and use it via `Font::custom()`.
+- **Set a document title** with `$doc->metadata()->title('...')`. PDF/UA shows the title (not the file name) in the window bar.
+- **Give every figure alternate text.** Pass `image(alt: '...')`. For a purely decorative image, pass `image(decorative: true)` instead - it is marked as an artifact and needs no alt text.
+- **Not skip heading levels.** Going from `#` straight to `###` (H1 to H3) throws; keep headings contiguous.
+- **Not use link annotations yet.** Conformant link tagging is a later phase; until then a UA document with links is rejected (use `enableTagging()` if you need links without UA conformance).
+
+### Alternate text and decorative images
+
+```php
+$page->image('logo.png',    x: 20, y: 20, w: 30, h: 12, alt: 'Acme Corporation'); // <Figure> with /Alt
+$page->image('divider.png', x: 20, y: 40, w: 170, h: 1, decorative: true);         // /Artifact, skipped by AT
+```
+
+Passing both `alt:` and `decorative: true` is a contradiction and throws.
+
+### What `enablePdfUA()` adds on top of tagging
+
+- **Artifact marking.** Cell fills and borders, table chrome, Markdown list markers (the bullet / number glyphs), and all header and footer content are wrapped in `/Artifact` marked content, so assistive technology skips them and no real content is left untagged.
+- **Figure `/Alt`** from `image(alt: ...)`, and **`/Scope /Column`** on `<TH>` table-header cells.
+- **`/ViewerPreferences <</DisplayDocTitle true>>`** so readers show the title.
+- **An XMP `/Metadata` stream** is always emitted, carrying the `pdfuaid:part` identifier that marks the file as PDF/UA.
+
+## Limitations and roadmap
+
+`enablePdfUA()` makes documents built from `cell()`, `table()`, `markdown()`, and `image()` validate as PDF/UA-1. A few areas are still deferred:
+
+- **Link / annotation tagging.** Conformant links (`<Link>` structure elements with `OBJR` references and per-annotation `/StructParent`) are the next phase; until then `enablePdfUA()` rejects a document that has link annotations.
+- **Image-in-table cells** are not individually tagged.
+- **Encryption / signatures with UA** are not validated against veraPDF; the guard does not reject them, but conformance of an encrypted or signed UA document is unverified.
+- **PDF/A level "a".** Tagging composes with PDF/A-2 and PDF/A-3 (levels b and u); tagged PDF/A (level "a") builds on this work and is a later phase.
 
 ## Validation
 
-The library ships a golden test (`tests/Golden/TaggingGoldenTest.php`) that renders tagged cell, figure, table, and Markdown documents and runs each through `qpdf --check`. The qpdf checks auto-skip when qpdf is not on PATH. Run them with:
+The library ships golden tests (`tests/Golden/TaggingGoldenTest.php`) that render tagged cell, figure, table, Markdown, and a full UA document, each `qpdf --check`-validated. A dedicated test (`tests/Golden/VeraPdfUa1Test.php`) renders the UA document and runs it through the veraPDF `ua1` profile, asserting `isCompliant`. The qpdf and veraPDF checks auto-skip when the tools are absent. Run them with:
 
 ```bash
 cd build/
-vendor/bin/phpunit tests/Golden/TaggingGoldenTest.php
+vendor/bin/phpunit tests/Golden/TaggingGoldenTest.php tests/Golden/VeraPdfUa1Test.php
 ```
 
 ## See also
