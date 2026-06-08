@@ -50,6 +50,14 @@ The subsetting strategy is **GID-preserving**:
 
 Subsetting runs at `output()` time, after the full document has accumulated which glyphs are used.
 
+## Font parse cache
+
+Parsing a custom TrueType / OpenType file (`TtfParser::parse`) is a pure function of the file bytes, and the resulting `ParsedTtf` is immutable. To avoid re-reading and re-parsing the same font file for every `Document`, `ParsedTtfCache` memoizes parsed fonts process-wide, keyed by `realpath | filesize | mtime`. A cache hit skips both the read and the parse and returns the shared instance - output stays byte-identical because the `ParsedTtf` is the same object the parser would have produced.
+
+The cache lives for the life of the PHP process. On shared web hosting (mod_php / php-fpm) static state is reset between requests, so the cache never accumulates across requests and adds no net memory there; it only helps long-lived CLI batch jobs and queue workers. A worker that parses many distinct fonts over its lifetime can reset the cache with:
+
+    ParsedTtfCache::clear();
+
 ### Not implemented
 
 - TrueType Collections (`.ttc`) - a `.ttc` is a container with multiple fonts; not supported.
