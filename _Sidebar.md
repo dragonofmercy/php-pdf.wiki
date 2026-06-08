@@ -8,6 +8,7 @@
 - [Cells](Cells)
 - [Columns](Columns)
 - [Tables](Tables)
+- [Right-to-Left Text](Right-to-Left-Text)
 - [Graphics](Graphics)
 - [Images](Images)
 
