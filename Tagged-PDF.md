@@ -175,6 +175,38 @@ The low-level `Page::link(x, y, w, h, $link)` (a bare clickable rectangle with
 no associated text) is **not** tagged and is rejected under `enablePdfUA()`; use
 `cell(link: ...)` for accessible links.
 
+### Markdown inline links
+
+When tagging is enabled, inline hyperlinks in Markdown (the `[text](url)` syntax)
+are also tagged automatically as `<Link>` structure elements - no extra API call
+is needed beyond `enableTagging()` or `enablePdfUA()`. Each link carries an
+`/OBJR`, a `/StructParent`, and a `/Contents` set to the link's visible text
+(CommonMark link titles are not yet used for `/Contents`). The underline rule
+drawn under the link text is marked as an `/Artifact`. Documents rendered with
+`markdown()` containing inline links validate under veraPDF PDF/UA-1.
+
+A link that wraps across lines produces a single `<Link>` element with one
+annotation rectangle per line.
+
+```php
+$doc = new Document();
+$doc->metadata()->title('Report');
+$doc->registerFontFamily('Body', regular: 'DejaVuSans.ttf');
+$doc->enablePdfUA('en-US');
+
+$page = $doc->addPage();
+$page->setFont(Font::custom('Body'), 12);
+$page->markdown("See the [project wiki](https://github.com/dragonofmercy/php-pdf/wiki) for full documentation.");
+
+$doc->save('accessible-links.pdf');
+```
+
+With tagging off the output is unchanged: links become plain area annotations,
+identical to the output before this feature was added.
+
+**Limitation:** image hyperlinks (a Markdown link wrapping an `![image]()`) are
+not yet tagged and are planned for a later cycle.
+
 ### What `enablePdfUA()` adds on top of tagging
 
 - **Artifact marking.** Cell fills and borders, table chrome, Markdown list markers (the bullet / number glyphs), and all header and footer content are wrapped in `/Artifact` marked content, so assistive technology skips them and no real content is left untagged.
@@ -186,7 +218,7 @@ no associated text) is **not** tagged and is rejected under `enablePdfUA()`; use
 
 `enablePdfUA()` makes documents built from `cell()`, `table()`, `markdown()`, and `image()` validate as PDF/UA-1. A few areas are still deferred:
 
-- **Area and image hyperlinks.** Text links via `cell(link: ...)` are tagged and conformant. The low-level `Page::link()` area annotation (e.g. a clickable region over an image) is not yet tagged and is rejected under `enablePdfUA()`; `markdown()` inline links are not yet tagged either.
+- **Area and image hyperlinks.** Text links via `cell(link: ...)` and Markdown inline links are tagged and conformant. The low-level `Page::link()` area annotation (e.g. a clickable region over an image) is not yet tagged and is rejected under `enablePdfUA()`. Image hyperlinks (a Markdown link wrapping an image) are not yet tagged; planned for a later cycle.
 - **Image-in-table cells** are not individually tagged.
 - **Encryption / signatures with UA** are not validated against veraPDF; the guard does not reject them, but conformance of an encrypted or signed UA document is unverified.
 - **PDF/A level "a".** Tagging composes with PDF/A-2 and PDF/A-3 (levels b and u); tagged PDF/A (level "a") builds on this work and is a later phase.
