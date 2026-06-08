@@ -246,8 +246,6 @@ With tagging off, a plain area-link annotation is used (unchanged from before). 
 - **Area links.** The low-level `Page::link()` area annotation (a bare clickable rectangle with no associated text) is not tagged and is rejected under `enablePdfUA()`. Use `cell(link: ...)` for accessible text links and `image(link: ...)` for accessible image links.
 - **Image-in-table cells** are not individually tagged.
 - **Encryption / signatures with UA** are not validated against veraPDF; the guard does not reject them, but conformance of an encrypted or signed UA document is unverified.
-- **PDF/A level "a".** Tagging composes with PDF/A-2 and PDF/A-3 (levels b and u); tagged PDF/A (level "a") builds on this work and is a later phase.
-
 ## Validation
 
 The library ships golden tests (`tests/Golden/TaggingGoldenTest.php`) that render tagged cell, figure, table, Markdown, a full UA document, and a UA document with tagged links, each `qpdf --check`-validated. A dedicated test (`tests/Golden/VeraPdfUa1Test.php`) renders the UA documents (including the one with links) and runs them through the veraPDF `ua1` profile, asserting `isCompliant`. The qpdf and veraPDF checks auto-skip when the tools are absent. Run them with:
