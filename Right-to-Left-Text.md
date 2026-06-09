@@ -2,7 +2,7 @@
 
 phppdf implements the Unicode Bidirectional Algorithm (UAX #9) so Hebrew - and any other RTL script - renders in the correct visual order on `cell()` and table text cells. The feature is entirely opt-in: output is byte-identical when no direction is set and no RTL characters are present.
 
-> **Phase A coverage:** Hebrew is fully supported. Arabic reordering is correct but Arabic **shaping** (contextual letter joining and ligatures) is not yet implemented - Arabic renders as unjoined isolated forms until Phase B. See [Limitations](#limitations-phase-a) below.
+> **Coverage:** Hebrew is fully supported. Arabic cursive shaping is also supported: letters are joined using the correct contextual presentation forms and the mandatory lam-alef ligatures are formed automatically. See [Arabic shaping](#arabic-shaping) for the font requirement and usage.
 
 ## The `Direction` enum
 
@@ -152,13 +152,76 @@ $page->cell(
 
 phppdf does not flip the page coordinate system for RTL documents (unlike some other PDF libraries). RTL is handled purely at the text-line level: the bidi algorithm reorders characters into visual order and the default alignment shifts to the right. Everything else - page origin, cursor position, image placement, table column order, SVG rendering - is unaffected. This means you can mix RTL text with LTR images, barcodes, and graphics on the same page without any coordinate adjustments.
 
-## Limitations (Phase A)
+## Arabic shaping
 
-**Arabic shaping not yet implemented.** Arabic characters are reordered to the correct visual sequence by the bidi algorithm, but the contextual shaping step (choosing the correct glyph form - isolated, initial, medial, or final - and forming ligatures such as lam-alef) is not yet done. Arabic text will render as a sequence of isolated letter forms. Hebrew requires no shaping and is fully correct.
+Arabic is a cursive script: the correct glyph form for each letter (isolated, initial, medial, or final) depends on its neighbors, and certain letter pairs (lam + alef) must fuse into a mandatory ligature. phppdf performs this shaping step in pure PHP before the bidi reordering pass.
+
+### What is shaped
+
+- Each Arabic letter is replaced by its correct contextual presentation form (isolated / initial / medial / final) according to the Unicode Arabic Presentation Forms block.
+- The four mandatory lam-alef ligatures are formed automatically: lam (U+0644) followed by plain alef (U+0627), alef madda (U+0622), alef hamza above (U+0623), or alef hamza below (U+0625). Each fuses into its isolated or final ligature form depending on whether a preceding letter joins the lam.
+
+### Font requirement
+
+The shaping substitutions use the legacy Arabic Presentation Forms-A and Presentation Forms-B blocks (U+FB50-U+FDFF and U+FE70-U+FEFF). **The font's cmap must contain these code points.** Fonts that serve Arabic solely through OpenType GSUB lookups and omit the presentation-form block will render incorrect or missing glyphs.
+
+Fonts known to work: GNU FreeSerif, DejaVu Sans, Tahoma.
+
+### Usage
+
+Register an Arabic-capable font and set the direction. The shaping runs automatically:
+
+```php
+use DragonOfMercy\PhpPdf\Document;
+use DragonOfMercy\PhpPdf\Font;
+use DragonOfMercy\PhpPdf\Text\Direction;
+
+$doc = new Document();
+$doc->setBaseDirection(Direction::RTL);
+
+// Register a font whose cmap contains the Arabic presentation forms.
+// The first argument is the family alias; reference it with Font::custom().
+$doc->registerFontFamily('arabic', regular: __DIR__ . '/fonts/FreeSerif.ttf');
+
+$page = $doc->addPage();
+$page->setFont(Font::custom('arabic'), 14);
+
+// "marhaban" - letters join and lam-alef ligatures form automatically.
+$page->cell(x: 20, y: 30, w: 170, text: "\u{0645}\u{0631}\u{062D}\u{0628}\u{0627}");
+```
+
+To override direction on a single cell in an otherwise LTR document:
+
+```php
+$page->cell(
+    x: 20, y: 30, w: 170,
+    text: "\u{0645}\u{0631}\u{062D}\u{0628}\u{0627}",
+    direction: Direction::RTL,
+);
+```
+
+Arabic shaping also runs in table cells. Use `Cell::direction()` exactly as with Hebrew:
+
+```php
+use DragonOfMercy\PhpPdf\Table\Cell;
+use DragonOfMercy\PhpPdf\Text\Direction;
+
+$rows = [
+    ['id' => '1', 'name' => Cell::of("\u{0645}\u{0631}\u{062D}\u{0628}\u{0627}")->direction(Direction::RTL)],
+];
+```
+
+### Limitations
+
+**ZWJ / ZWNJ are not specially handled.** The Zero Width Joiner (U+200D) and Zero Width Non-Joiner (U+200C) are passed through to the output unchanged; phppdf does not use them to force or break a cursive join. Shaping that depends on explicit joiner control is out of scope.
+
+**markdown() RTL is out of scope.** The `direction:` argument is not accepted by `Page::markdown()` or `cell(markdown: true)`.
+
+## Limitations
 
 **`markdown()` RTL is deferred.** The `direction:` argument is not yet accepted by `Page::markdown()` or `cell(markdown: true)`. Markdown rendering follows the document base direction indirectly through the cell() re-dispatch, but RTL-aware layout for Markdown is not yet implemented.
 
-**Bidi explicit embedding and isolate controls are out of scope.** The Unicode characters LRE, RLE, LRO, RLO, PDF, LRI, RLI, FSI, and PDI are not processed. Phase A implements the implicit bidi algorithm only.
+**Bidi explicit embedding and isolate controls are out of scope.** The Unicode characters LRE, RLE, LRO, RLO, PDF, LRI, RLI, FSI, and PDI are not processed. Only the implicit bidi algorithm is implemented.
 
 **Table default alignment is not auto-flipped.** When a table data cell has `direction(Direction::RTL)`, its text is reordered correctly but the column alignment is not automatically changed to `RIGHT`. Set `Column::align(TextAlign::RIGHT)` explicitly if you want right-aligned RTL columns.
 
