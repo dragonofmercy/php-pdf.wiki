@@ -22,13 +22,17 @@ Set a document-wide default direction once and every subsequent `cell()` call in
 
 ```php
 use DragonOfMercy\PhpPdf\Document;
+use DragonOfMercy\PhpPdf\Font;
 use DragonOfMercy\PhpPdf\Text\Direction;
 
 $doc = new Document();
 $doc->setBaseDirection(Direction::RTL);  // Hebrew-primary document
 
+// Register a family alias; reference it with Font::custom().
+$doc->registerFontFamily('hebrew', regular: 'fonts/OpenSansHebrew-Regular.ttf');
+
 $page = $doc->addPage();
-$page->setFont($doc->registerFontFamily('fonts/OpenSansHebrew-Regular.ttf'), 12);
+$page->setFont(Font::custom('hebrew'), 12);
 
 // This cell inherits RTL from the document, and right-aligns by default.
 $page->cell(x: 20, y: 30, w: 170, text: "\u{05E9}\u{05DC}\u{05D5}\u{05DD}"); // Shalom
@@ -215,11 +219,88 @@ $rows = [
 
 **ZWJ / ZWNJ are not specially handled.** The Zero Width Joiner (U+200D) and Zero Width Non-Joiner (U+200C) are passed through to the output unchanged; phppdf does not use them to force or break a cursive join. Shaping that depends on explicit joiner control is out of scope.
 
-**markdown() RTL is out of scope.** The `direction:` argument is not accepted by `Page::markdown()` or `cell(markdown: true)`.
+## Markdown
+
+RTL support is available in `Page::markdown()` and `cell(markdown: true)`. Bidi reordering and Arabic shaping apply block by block: each paragraph, heading, list item, and blockquote is shaped and reordered independently.
+
+### Enabling RTL for Markdown
+
+Pass `direction:` to `Page::markdown()` or use `Document::setBaseDirection()` for a document-wide default:
+
+```php
+use DragonOfMercy\PhpPdf\Document;
+use DragonOfMercy\PhpPdf\Font;
+use DragonOfMercy\PhpPdf\Text\Direction;
+
+$doc = new Document();
+
+// Register a font whose cmap contains the Arabic and Hebrew presentation forms.
+$doc->registerFontFamily('freeserif', regular: __DIR__ . '/fonts/FreeSerif.ttf');
+
+// Set the document base direction (all markdown() and cell() calls inherit this).
+$doc->setBaseDirection(Direction::RTL);
+
+$page = $doc->addPage();
+$page->setFont(Font::custom('freeserif'), 13);
+
+// Document base direction is RTL - the block is right-aligned and bidi-reordered.
+$page->markdown(
+    "## \u{05E9}\u{05DC}\u{05D5}\u{05DD}\n\n" .   // Hebrew heading "Shalom"
+    "- \u{05E4}\u{05E8}\u{05D9}\u{05D8}\u{05D9}\n" .  // Hebrew list item "Friti"
+    "- \u{05E2}\u{05D5}\u{05DC}\u{05DD}\n",            // Hebrew list item "Olam"
+);
+```
+
+To override direction for a single `markdown()` call in an otherwise LTR document, pass `direction:` inline:
+
+```php
+$page->markdown(
+    $hebrewContent,
+    direction: Direction::RTL,
+);
+```
+
+The same `direction:` argument is available on `cell(markdown: true)`:
+
+```php
+$page->cell(
+    x: 20, y: 30, w: 170,
+    text: "## \u{05E9}\u{05DC}\u{05D5}\u{05DD}",
+    markdown: true,
+    direction: Direction::RTL,
+);
+```
+
+### Per-block automatic detection with `Direction::AUTO`
+
+When `direction:` is `Direction::AUTO` (or the document base direction is `AUTO`), each Markdown block detects its own base direction independently from its first strong bidi character. A heading with a Hebrew first letter resolves to RTL; a paragraph starting with Latin resolves to LTR. This is useful for mixed-language documents where content may alternate between RTL and LTR:
+
+```php
+$doc->setBaseDirection(Direction::AUTO);
+// Each paragraph / heading / list item / blockquote auto-detects its direction.
+```
+
+### RTL block layout
+
+For a block whose resolved base direction is RTL:
+
+- The block text is bidi-reordered and Arabic-shaped (same as `cell()`).
+- The block is right-aligned by default. An explicit alignment set via `MarkdownStyle` takes precedence.
+- Unordered list markers (bullets) and ordered list numbers are placed on the right side of the indent.
+- Blockquote vertical bars are drawn on the right margin of the quoted block.
+- Inline code spans and fenced / indented code blocks are always rendered LTR regardless of the surrounding block direction.
+
+### Markdown RTL limitations
+
+**Arabic joining does not cross an inline-style boundary.** Each styled run (bold, italic, code span, link text) is shaped independently. An Arabic letter at the end of a bold span and a letter at the start of the following plain-text span will not join even if they would in continuous text.
+
+**Tables, thematic rules, and images are not mirrored.** Markdown table columns retain their left-to-right order; thematic breaks (`---`) and inline images are not flipped.
+
+**Tagged-PDF reading order for reordered RTL Markdown is not specially handled.** When `enableTagging()` or `enablePdfUA()` is active, the structure tree reflects the logical (pre-bidi) source order; the visual reordering is not reflected in the tag tree.
+
+**Bidi explicit embedding and isolate controls are out of scope.** Characters such as LRE, RLI, and FSI are not processed in Markdown blocks.
 
 ## Limitations
-
-**`markdown()` RTL is deferred.** The `direction:` argument is not yet accepted by `Page::markdown()` or `cell(markdown: true)`. Markdown rendering follows the document base direction indirectly through the cell() re-dispatch, but RTL-aware layout for Markdown is not yet implemented.
 
 **Bidi explicit embedding and isolate controls are out of scope.** The Unicode characters LRE, RLE, LRO, RLO, PDF, LRI, RLI, FSI, and PDI are not processed. Only the implicit bidi algorithm is implemented.
 
