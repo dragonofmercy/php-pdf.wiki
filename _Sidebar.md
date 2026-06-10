@@ -18,6 +18,7 @@
 - [SVG Support](SVG-Support)
 
 ### Document Features
+- [Reading Existing PDFs](Reading-Existing-PDFs)
 - [Markdown](Markdown)
 - [Metadata and Encryption](Metadata-and-Encryption)
 - [Viewer Preferences](Viewer-Preferences)
