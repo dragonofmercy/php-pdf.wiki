@@ -180,6 +180,39 @@ All three are in the `DragonOfMercy\PhpPdf\Signature\Ltv` namespace.
 - The per-signature `/VRI` entry is not emitted (a global `/DSS` is used instead, which modern validators accept).
 - Archive timestamp renewal (stacking further `/DocTimeStamp` revisions after certificate expiry) is out of scope.
 
+## Signing an existing PDF
+
+A PDF opened with `Pdf::open()` (or `Pdf::fromBytes()`) can be signed with the same API as `Document`, and with full parity: `sign()`, `addSignature()`, `addDocumentTimestamp()`, and `enableLtv()` all work. Each signature, document timestamp, or `/DSS` is written as a stacked incremental revision that leaves the original bytes byte-for-byte intact and cryptographically covers every prior byte - including any metadata, appended-page, or field-fill edits you made, which are written as the first revision and therefore covered by every signature.
+
+```php
+use DragonOfMercy\PhpPdf\Pdf;
+use DragonOfMercy\PhpPdf\Signature\SigningCertificate;
+
+$p12Bytes = file_get_contents('cert.p12');
+$credential = SigningCertificate::fromPkcs12Bytes($p12Bytes, 'password');
+
+$pdf = Pdf::open('input.pdf');
+
+// Edits combine with the signature: written as the first revision and covered.
+$pdf->setField('FullName', 'Alice');
+
+$pdf->sign($credential, field: 'Approval', reason: 'Approved')
+    ->save('signed.pdf');
+```
+
+If the named field is an existing empty `/FT /Sig` field it is reused in place; otherwise a new signature field is created. New fields are invisible by default. `addSignature()` appends a further signature (auto-named `Signature1`, `Signature2`, ...) covering all prior bytes, `addDocumentTimestamp(Tsa $tsa)` appends a `/DocTimeStamp`, and `enableLtv()` embeds a `/DSS` with the certificate chain and revocation data - exactly as on `Document`.
+
+To make the signature visible, pass a `SignatureAppearance` describing a box (and an optional caption) on a chosen page:
+
+```php
+use DragonOfMercy\PhpPdf\Signature\SignatureAppearance;
+
+$pdf->sign($credential, field: 'Approval', reason: 'Approved',
+    appearance: new SignatureAppearance(pageIndex: 0, x: 20, y: 20, width: 80, height: 20, caption: 'Signed by Alice'));
+```
+
+Two limitations apply to signing an opened PDF: the visible caption is drawn with Standard-14 Helvetica only, and a source whose `/AcroForm` is a direct (inline) dictionary is rejected - the `/AcroForm` must be an indirect reference. (Encrypted sources are already rejected when the file is opened.)
+
 ## See also
 
 - [Interactive Forms](Interactive-Forms)
