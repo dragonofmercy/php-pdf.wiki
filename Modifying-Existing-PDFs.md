@@ -1,17 +1,17 @@
 # Modifying Existing PDFs
 
-`Pdf::open()` (or `Pdf::fromBytes()`) opens an existing non-encrypted PDF and lets you update its metadata, append new pages, fill its AcroForm fields, and sign it - all without touching the original bytes. Every change is written as an appended incremental revision, so the original content (including any signatures already present) remains byte-for-byte intact.
+`PdfEditor::open()` (or `PdfEditor::fromBytes()`) opens an existing non-encrypted PDF and lets you update its metadata, append new pages, fill its AcroForm fields, and sign it - all without touching the original bytes. Every change is written as an appended incremental revision, so the original content (including any signatures already present) remains byte-for-byte intact.
 
 Encrypted sources are rejected at open time with a clear `PdfException`. Decrypt the file first (e.g. with `qpdf --decrypt`) before opening it here.
 
 Both classic xref tables and cross-reference streams (PDF 1.5+) are supported.
 
 ```php
-use DragonOfMercy\PhpPdf\Pdf;
+use DragonOfMercy\PhpPdf\PdfEditor;
 
-$pdf = Pdf::open('invoice.pdf');       // open from file path
+$pdf = PdfEditor::open('invoice.pdf');       // open from file path
 // or
-$pdf = Pdf::fromBytes($pdfBytes);      // open from a string of bytes
+$pdf = PdfEditor::fromBytes($pdfBytes);      // open from a string of bytes
 ```
 
 ## Updating metadata
@@ -19,7 +19,7 @@ $pdf = Pdf::fromBytes($pdfBytes);      // open from a string of bytes
 Use the fluent setters to update the document's information dictionary. When the file already contains an XMP metadata packet, it is refreshed to stay consistent.
 
 ```php
-$pdf = Pdf::open('report.pdf');
+$pdf = PdfEditor::open('report.pdf');
 
 $pdf->setTitle('Annual Report 2025')
     ->setAuthor('Acme Corp')
@@ -39,10 +39,10 @@ All five setters are optional - set only what you need. `save()` writes to a fil
 `appendPage()` appends a blank page and returns a fully functional `Page` object. You can draw on it with the complete page API: cells, images, tables, barcodes, SVG, Markdown, and so on.
 
 ```php
-use DragonOfMercy\PhpPdf\Pdf;
+use DragonOfMercy\PhpPdf\PdfEditor;
 use DragonOfMercy\PhpPdf\Font;
 
-$pdf = Pdf::open('contract.pdf');
+$pdf = PdfEditor::open('contract.pdf');
 
 $page = $pdf->appendPage();
 $page->setFont(Font::helvetica(), 11);
@@ -60,9 +60,9 @@ Open a PDF that contains an AcroForm, inspect its fields, set values, and save. 
 ### Listing fields
 
 ```php
-use DragonOfMercy\PhpPdf\Pdf;
+use DragonOfMercy\PhpPdf\PdfEditor;
 
-$pdf = Pdf::open('form.pdf');
+$pdf = PdfEditor::open('form.pdf');
 
 foreach ($pdf->formFields() as $field) {
     echo $field->name, ' [', $field->type, ']', PHP_EOL;
@@ -74,7 +74,7 @@ foreach ($pdf->formFields() as $field) {
 ### Setting field values
 
 ```php
-$pdf = Pdf::open('application.pdf');
+$pdf = PdfEditor::open('application.pdf');
 
 $pdf->setField('FullName', 'Alice Dupont');          // text (single-line or multiline)
 $pdf->setField('Subscribed', true);                  // checkbox
@@ -98,14 +98,14 @@ $pdf->save('application-filled.pdf');
 
 ## Signing
 
-`Pdf::sign()`, `addSignature()`, `addDocumentTimestamp()`, and `enableLtv()` work on an opened PDF with full parity to `Document`. Each signature, document timestamp, or `/DSS` is written as a stacked incremental revision that leaves the original bytes intact and cryptographically covers every prior byte - including any metadata edits, appended pages, and field fills, which are written as the first revision.
+`PdfEditor::sign()`, `addSignature()`, `addDocumentTimestamp()`, and `enableLtv()` work on an opened PDF with full parity to `Document`. Each signature, document timestamp, or `/DSS` is written as a stacked incremental revision that leaves the original bytes intact and cryptographically covers every prior byte - including any metadata edits, appended pages, and field fills, which are written as the first revision.
 
 ```php
-use DragonOfMercy\PhpPdf\Pdf;
+use DragonOfMercy\PhpPdf\PdfEditor;
 use DragonOfMercy\PhpPdf\Signature\SigningCertificate;
 use DragonOfMercy\PhpPdf\Signature\Tsa;
 
-$pdf = Pdf::open('form.pdf');
+$pdf = PdfEditor::open('form.pdf');
 $pdf->setField('FullName', 'Alice');
 
 $pdf->sign(

@@ -182,16 +182,16 @@ All three are in the `DragonOfMercy\PhpPdf\Signature\Ltv` namespace.
 
 ## Signing an existing PDF
 
-A PDF opened with `Pdf::open()` (or `Pdf::fromBytes()`) can be signed with the same API as `Document`, and with full parity: `sign()`, `addSignature()`, `addDocumentTimestamp()`, and `enableLtv()` all work. Each signature, document timestamp, or `/DSS` is written as a stacked incremental revision that leaves the original bytes byte-for-byte intact and cryptographically covers every prior byte - including any metadata, appended-page, or field-fill edits you made, which are written as the first revision and therefore covered by every signature.
+A PDF opened with `PdfEditor::open()` (or `PdfEditor::fromBytes()`) can be signed with the same API as `Document`, and with full parity: `sign()`, `addSignature()`, `addDocumentTimestamp()`, and `enableLtv()` all work. Each signature, document timestamp, or `/DSS` is written as a stacked incremental revision that leaves the original bytes byte-for-byte intact and cryptographically covers every prior byte - including any metadata, appended-page, or field-fill edits you made, which are written as the first revision and therefore covered by every signature.
 
 ```php
-use DragonOfMercy\PhpPdf\Pdf;
+use DragonOfMercy\PhpPdf\PdfEditor;
 use DragonOfMercy\PhpPdf\Signature\SigningCertificate;
 
 $p12Bytes = file_get_contents('cert.p12');
 $credential = SigningCertificate::fromPkcs12Bytes($p12Bytes, 'password');
 
-$pdf = Pdf::open('input.pdf');
+$pdf = PdfEditor::open('input.pdf');
 
 // Edits combine with the signature: written as the first revision and covered.
 $pdf->setField('FullName', 'Alice');
