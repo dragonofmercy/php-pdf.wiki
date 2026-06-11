@@ -29,7 +29,14 @@ $pdf->addPage(orientation: Orientation::LANDSCAPE); // last format in landscape
 $pdf->addPage([99, 38]);                            // custom 99x38 mm (label)
 ```
 
-Available formats: `A3`, `A4`, `A5`, `A6`, `LETTER`, `LEGAL`.
+Available formats:
+
+- **ISO A series:** `A0`, `A1`, `A2`, `A3`, `A4`, `A5`, `A6`, `A7`
+- **ISO B series:** `B4`, `B5`
+- **ISO C series (envelopes):** `C4`, `C5`, `C6`, `DL`
+- **North American:** `LETTER`, `LEGAL`, `TABLOID` (Ledger, 11x17 in), `EXECUTIVE`, `HALF_LETTER`
+
+Each case exposes its portrait dimensions in millimetres via `PageFormat::dimensionsMm()`. Anything outside this list is a custom dimensions array.
 
 The document remembers the last format and orientation, so a multi-page label sheet only needs `addPage([99, 38])` once. Passing a `PageFormat` clears any custom dimensions; for custom arrays, the orientation argument is ignored - you provide the dimensions in the order you want.
 
