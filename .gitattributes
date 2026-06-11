@@ -1,0 +1,4 @@
+# Normalize all text to LF in the repository and on checkout, regardless of the
+# contributor's core.autocrlf / core.eol setting. Silences the Windows "LF will
+# be replaced by CRLF" warnings and keeps line endings deterministic.
+* text=auto eol=lf
