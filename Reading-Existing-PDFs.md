@@ -1,6 +1,6 @@
 # Reading Existing PDFs
 
-`PdfReader` opens an existing (non-encrypted) PDF and exposes its object graph and page tree. It is a low-level API: it does not render or edit anything by itself, but it is the foundation the upcoming template-import and modify-existing-PDF features build on.
+`PdfReader` opens an existing (non-encrypted) PDF and exposes its object graph and page tree. It is a low-level API: it does not render or edit anything by itself, but it is the foundation for template import (`Document::importPdf()` / `Page::template()`) and the higher-level modify workflow (`Pdf::open()`).
 
 ```php
 use DragonOfMercy\PhpPdf\Reader\PdfReader;

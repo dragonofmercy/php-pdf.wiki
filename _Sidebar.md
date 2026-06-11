@@ -19,6 +19,7 @@
 
 ### Document Features
 - [Reading Existing PDFs](Reading-Existing-PDFs)
+- [Modifying Existing PDFs](Modifying-Existing-PDFs)
 - [Markdown](Markdown)
 - [Metadata and Encryption](Metadata-and-Encryption)
 - [Viewer Preferences](Viewer-Preferences)
