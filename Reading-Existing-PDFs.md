@@ -1,15 +1,19 @@
 # Reading Existing PDFs
 
-`PdfReader` opens an existing (non-encrypted) PDF and exposes its object graph and page tree. It is a low-level API: it does not render or edit anything by itself, but it is the foundation for template import (`Document::importPdf()` / `Page::template()`) and the higher-level modify workflow (`PdfEditor::open()`).
+`PdfReader` opens an existing PDF (including encrypted ones) and exposes its object graph and page tree. It is a low-level API: it does not render or edit anything by itself, but it is the foundation for template import (`Document::importPdf()` / `Page::template()`) and the higher-level modify workflow (`PdfEditor::open()`).
 
 ```php
 use DragonOfMercy\PhpPdf\Reader\PdfReader;
 
-$reader = PdfReader::fromFile('invoice.pdf');     // or PdfReader::fromBytes($bytes)
+$reader = PdfReader::fromFile('invoice.pdf');            // non-encrypted
+$reader = PdfReader::fromFile('protected.pdf', 'pass');  // user or owner password
+$reader = PdfReader::fromBytes($bytes);                  // from a string
+$reader = PdfReader::fromBytes($bytes, 'pass');          // from bytes, with password
 
-$reader->version();        // "1.7" (catalog /Version overrides the header)
-$reader->pageCount();      // 3
-$page = $reader->page(1);  // 1-based, ReadPage
+$reader->version();          // "1.7" (catalog /Version overrides the header)
+$reader->pageCount();        // 3
+$reader->isEncrypted();      // true when the source was encrypted
+$page = $reader->page(1);    // 1-based, ReadPage
 ```
 
 ## What it understands
@@ -47,8 +51,32 @@ $bytes   = $reader->decodeStream($stream);     // apply a stream's /Filter chain
 
 Objects are returned as the library's internal PDF object model (dictionaries, arrays, names, numbers, strings, streams). Resolution is lazy and cached; circular references and over-deep chains throw a `PdfParseException`.
 
+## Encrypted PDFs
+
+`PdfReader` transparently decrypts files protected with the Standard security handler: **RC4 40-bit**, **RC4 128-bit**, **AES-128**, and **AES-256**.
+
+The `$password` argument is optional:
+
+- **Omit it** (or pass `null`) for PDFs with an empty user password - permissions-only encryption opens without a password.
+- **Supply a password** to open a user-password or owner-password protected file. The library tries it first as the user password, then as the owner password.
+- A wrong or missing password throws a `PdfException` with a clear message.
+
+```php
+// Permissions-only encryption - no password needed
+$reader = PdfReader::fromFile('report.pdf');
+
+// User or owner password
+$reader = PdfReader::fromFile('report.pdf', 'secret');
+
+// Check whether the source was encrypted
+if ($reader->isEncrypted()) {
+    // ...
+}
+```
+
+**Editing encrypted PDFs is not yet supported.** `PdfEditor::open()` / `PdfEditor::fromBytes()` reject encrypted sources with a clear message. Use `PdfReader` (or `Document::importPdf()`) to read the content, then build a new document if edits are needed.
+
 ## Limits
 
-- **Encrypted PDFs are rejected** at `fromFile()` / `fromBytes()` with a clear `PdfException`. Decrypt the file first (e.g. `qpdf --decrypt`).
 - Malformed input throws `PdfParseException` with the byte offset and what was expected.
 - `LZWDecode` and full reconstruction of severely broken files (rebuilding the xref by scanning) are not supported yet.

@@ -2,7 +2,7 @@
 
 `PdfEditor::open()` (or `PdfEditor::fromBytes()`) opens an existing non-encrypted PDF and lets you update its metadata, append new pages, fill its AcroForm fields, and sign it - all without touching the original bytes. Every change is written as an appended incremental revision, so the original content (including any signatures already present) remains byte-for-byte intact.
 
-Encrypted sources are rejected at open time with a clear `PdfException`. Decrypt the file first (e.g. with `qpdf --decrypt`) before opening it here.
+**Encrypted sources are not yet supported by `PdfEditor`.** Encrypted PDFs can be read and imported via `PdfReader` / `Document::importPdf()` (see [Reading Existing PDFs](Reading-Existing-PDFs)), but incremental editing of encrypted PDFs is not yet implemented. To edit an encrypted file, decrypt it first (e.g. with `qpdf --decrypt`) and then open it with `PdfEditor`.
 
 Both classic xref tables and cross-reference streams (PDF 1.5+) are supported.
 
@@ -120,7 +120,7 @@ See the [Digital Signatures](Digital-Signatures) page for the full API reference
 
 ## Limitations
 
-- Encrypted PDFs are rejected at open time.
+- Editing encrypted PDFs is not yet supported (`PdfEditor` rejects them at open time; use `PdfReader` / `Document::importPdf()` to read encrypted content).
 - Appearance generation (form-fill) uses Standard-14 `/DR` fonts only.
 - Form fields are not flattened after filling.
 - A source whose `/AcroForm` is a direct (inline) dictionary is rejected when signing - the `/AcroForm` must be an indirect reference.
