@@ -1,6 +1,6 @@
 # PDF/A Conformance
 
-Produce archival-grade PDF files that comply with ISO 19005 (PDF/A-2, PDF/A-3, or the PDF 2.0-based PDF/A-4). Call `$doc->enablePdfA()` before `save()` / `output()` and the library enforces all required constraints, embeds the necessary metadata and colour profile, and generates a file that passes veraPDF validation.
+Produce archival-grade PDF files that comply with ISO 19005 (PDF/A-1, PDF/A-2, PDF/A-3, or the PDF 2.0-based PDF/A-4). Call `$doc->enablePdfA()` before `save()` / `output()` and the library enforces all required constraints, embeds the necessary metadata and colour profile, and generates a file that passes veraPDF validation.
 
 ## Enabling PDF/A
 
@@ -26,6 +26,8 @@ $doc->save('archive.pdf');
 
 | Case | Standard | Description |
 |---|---|---|
+| `PdfALevel::A1B` | ISO 19005-1, level B | Basic: correct visual reproduction. PDF 1.4-based. Transparency (alpha PNG / SVG opacity / mask) is forbidden. |
+| `PdfALevel::A1A` | ISO 19005-1, level A | Accessible: A-1b plus a tagged logical structure tree. Requires a catalog language. Auto-enables tagging. |
 | `PdfALevel::A2B` | ISO 19005-2, level B | Basic: correct visual reproduction. |
 | `PdfALevel::A2U` | ISO 19005-2, level U | Unicode: A-2b plus a valid ToUnicode map on every font (satisfied automatically by custom embedded fonts). |
 | `PdfALevel::A2A` | ISO 19005-2, level A | Accessible: A-2u plus a tagged logical structure tree. Auto-enables tagging. |
@@ -92,13 +94,51 @@ $doc->save('pdfa2a-and-pdfua1.pdf');
 
 The same combination works for PDF/A-3a + PDF/UA-1 using `PdfALevel::A3A`.
 
+## PDF/A-1 (PDF 1.4)
+
+PDF/A-1 (ISO 19005-1:2005) is the oldest and strictest archival profile. It is built on PDF 1.4 and emits a `%PDF-1.4` header.
+
+**Transparency is forbidden.** ISO 19005-1 predates the PDF 1.4 soft-mask / transparency model and disallows it entirely. At `output()` time the conformance guard throws a `PdfException` if the document contains:
+
+- A PNG with an alpha channel (alpha transparency).
+- An SVG element that uses `fill-opacity` or `stroke-opacity` below 1.0, or `opacity` below 1.0.
+- An SVG element that uses a `<mask>`, soft-mask (`maskType`), or `<filter>`.
+
+Remedy: flatten the image against a solid background before passing it to `image()`, remove opacity from the SVG source, or switch to PDF/A-2 or higher (which support transparency).
+
+**Embedded files are forbidden.** There is no part-1 equivalent of PDF/A-3's associated-file mechanism; calling `attachFile()` on a PDF/A-1 document throws immediately.
+
+**Levels 1b and 1a only.** ISO 19005-1 has no 'U' (Unicode) level. Level A adds a tagged structure tree (auto-enables tagging) and requires a catalog language.
+
+```php
+use DragonOfMercy\PhpPdf\Document;
+use DragonOfMercy\PhpPdf\Font\Unit;
+use DragonOfMercy\PhpPdf\PdfA\PdfALevel;
+
+$doc = new Document(Unit::MM);
+$doc->metadata()->title('Archival document (PDF 1.4)');
+$doc->registerFontFamily('Body', 'fonts/DejaVuSans.ttf');
+$doc->enablePdfA(PdfALevel::A1B);
+
+$page = $doc->addPage();
+$page->setFont('Body', 12);
+$page->cell(0, 10, 'PDF/A-1b archival document');
+$doc->save('archive-pdfa1b.pdf');
+```
+
+For level A (tagged, with catalog language):
+
+```php
+$doc->enablePdfA(PdfALevel::A1A, 'en-US');
+```
+
 ## What `enablePdfA()` injects at output time
 
 1. **Forced metadata path.** The XMP packet and the document `/ID` pair are always written. Normally `/ID` and full XMP are optional. For parts 2-3 the `/Info` dictionary is also written; PDF/A-4 omits it (see below).
 2. **sRGB output intent.** An `[OutputIntent]` array is added to the catalog referencing a bundled 588-byte littleCMS sRGB ICC profile (`/OutputConditionIdentifier (sRGB IEC61966-2.1)`).
 3. **`pdfaid` XMP schema.** For parts 2-3, a `pdfaid:part` (2 or 3) and `pdfaid:conformance` (B / U / A) block is prepended to the XMP packet. For PDF/A-4 the identification is `pdfaid:part` 4 plus `pdfaid:rev` 2020, with `pdfaid:conformance` `F` only for the A-4f flavour.
 
-For PDF/A-2 and PDF/A-3 the version header is `%PDF-1.7`, satisfying their version requirement. PDF/A-4 is PDF 2.0-based, so it emits a `%PDF-2.0` header instead.
+PDF/A-1 emits a `%PDF-1.4` header (ISO 19005-1 is PDF 1.4-based) and uses a bundled ICC **v2** sRGB output-intent profile (parts 2-4 use the v4 profile). PDF/A-1 also requires a `/CIDSet` stream in every embedded CIDFont subset, which the subsetter emits automatically. For PDF/A-2 and PDF/A-3 the version header is `%PDF-1.7`, satisfying their version requirement. PDF/A-4 is PDF 2.0-based, so it emits a `%PDF-2.0` header instead.
 
 ## PDF/A-4 (PDF 2.0)
 
@@ -205,12 +245,15 @@ Attachments work on documents **without** `enablePdfA()` as well; in that case t
 
 The library ships golden tests that pipe rendered output through veraPDF and assert `isCompliant="true"`. They auto-skip when a JRE or the veraPDF CLI jar are absent.
 
-- `tests/Golden/PdfA2ConformanceTest.php` - covers levels B, U, and A for parts 2 and 3, including the combined PDF/A-2a + PDF/UA-1 scenario (run against both `--flavour 2a` and `--flavour ua1`), and the PDF/A-4 / A-4f flavours (`--flavour 4` and `--flavour 4f`).
+- `tests/Golden/PdfA1bTest.php` - byte-identity golden for PDF/A-1b, veraPDF-validated with `--flavour 1b`.
+- `tests/Golden/PdfA1aTest.php` - byte-identity golden for PDF/A-1a, veraPDF-validated with `--flavour 1a`.
+- `tests/Golden/PdfA2ConformanceTest.php` - covers levels B, U, and A for parts 2 and 3, including the combined PDF/A-2a + PDF/UA-1 scenario (run against both `--flavour 2a` and `--flavour ua1`), the PDF/A-4 / A-4f flavours (`--flavour 4` and `--flavour 4f`), and the PDF/A-1b / A-1a flavours (`--flavour 1b` and `--flavour 1a`).
 - `tests/Golden/PdfA4Test.php` and `tests/Golden/PdfA4fTest.php` - byte-identity goldens for the two PDF/A-4 flavours.
 
 ```bash
 cd build/
 vendor/bin/phpunit tests/Golden/PdfA2ConformanceTest.php
+vendor/bin/phpunit tests/Golden/PdfA1bTest.php tests/Golden/PdfA1aTest.php
 ```
 
 ## See also
