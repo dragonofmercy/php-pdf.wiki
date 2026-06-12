@@ -120,7 +120,24 @@ $pdf->save('application-filled.pdf');
 | Combobox | `string` | The export key of the chosen option. |
 | Listbox | `string\|list<string>` | Pass an array to select multiple items. |
 
-**Limitations.** Appearance generation supports Standard-14 `/DR` fonts only; fields whose default-resource font is embedded or non-standard throw a `PdfException`. Fields are not flattened - they remain interactive after filling.
+**Limitations.** Appearance generation supports Standard-14 `/DR` fonts only; fields whose default-resource font is embedded or non-standard throw a `PdfException`.
+
+## Flattening fields
+
+```php
+$editor = PdfEditor::open('form.pdf');
+$editor->setField('name', 'Jane Doe');
+$editor->setField('agree', true);
+$editor->flattenFields();            // freeze every value-bearing field
+// or: $editor->flattenFields(['name']); // freeze a subset
+
+$editor->save('flattened.pdf');
+```
+
+Flattening burns each widget's appearance into the page content and removes the
+interactivity. Signature and push-button fields are preserved. It works on
+encrypted sources and is written as an incremental revision, so the original
+bytes stay intact.
 
 ## Signing
 
@@ -148,7 +165,6 @@ See the [Digital Signatures](Digital-Signatures) page for the full API reference
 
 - Signing, adding document timestamps, and enabling LTV on an encrypted source PDF are not yet supported (`PdfEditor` throws a `PdfException` at sign time; metadata edits, appended pages, and form field fills work normally on encrypted sources).
 - Appearance generation (form-fill) uses Standard-14 `/DR` fonts only.
-- Form fields are not flattened after filling.
 - A source whose `/AcroForm` is a direct (inline) dictionary is rejected when signing - the `/AcroForm` must be an indirect reference.
 - The visible signature caption (when using `SignatureAppearance`) is drawn with Standard-14 Helvetica only.
 
