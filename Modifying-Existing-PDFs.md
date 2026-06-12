@@ -1,18 +1,44 @@
 # Modifying Existing PDFs
 
-`PdfEditor::open()` (or `PdfEditor::fromBytes()`) opens an existing non-encrypted PDF and lets you update its metadata, append new pages, fill its AcroForm fields, and sign it - all without touching the original bytes. Every change is written as an appended incremental revision, so the original content (including any signatures already present) remains byte-for-byte intact.
-
-**Encrypted sources are not yet supported by `PdfEditor`.** Encrypted PDFs can be read and imported via `PdfReader` / `Document::importPdf()` (see [Reading Existing PDFs](Reading-Existing-PDFs)), but incremental editing of encrypted PDFs is not yet implemented. To edit an encrypted file, decrypt it first (e.g. with `qpdf --decrypt`) and then open it with `PdfEditor`.
+`PdfEditor::open()` (or `PdfEditor::fromBytes()`) opens an existing PDF and lets you update its metadata, append new pages, fill its AcroForm fields, and sign it - all without touching the original bytes. Every change is written as an appended incremental revision, so the original content (including any signatures already present) remains byte-for-byte intact.
 
 Both classic xref tables and cross-reference streams (PDF 1.5+) are supported.
 
 ```php
 use DragonOfMercy\PhpPdf\PdfEditor;
 
-$pdf = PdfEditor::open('invoice.pdf');       // open from file path
-// or
-$pdf = PdfEditor::fromBytes($pdfBytes);      // open from a string of bytes
+$pdf = PdfEditor::open('invoice.pdf');            // open from file path (unencrypted)
+$pdf = PdfEditor::open('protected.pdf', 'pass');  // open an encrypted PDF
+// or from bytes:
+$pdf = PdfEditor::fromBytes($pdfBytes);
+$pdf = PdfEditor::fromBytes($pdfBytes, 'pass');
 ```
+
+## Editing encrypted PDFs
+
+`PdfEditor` now supports editing encrypted PDFs. Pass the document password as the second argument to `open()` or `fromBytes()`. The password is optional: PDFs protected with only a permissions password (empty user password) open without a password argument; a supplied password is tried as the user password first, then as the owner password.
+
+The appended incremental revision is automatically re-encrypted using the source document's scheme and recovered file key. The original `/Encrypt` dictionary and `/ID` pair are forwarded intact so the edited file remains a valid encrypted PDF that opens with the same password.
+
+Supported encryption schemes: RC4 40-bit, RC4 128-bit, AES-128, AES-256.
+
+```php
+use DragonOfMercy\PhpPdf\PdfEditor;
+
+// Permissions-only encryption (empty user password) - no password argument needed:
+$pdf = PdfEditor::open('readonly.pdf');
+$pdf->setTitle('Updated title');
+$pdf->save('readonly-updated.pdf');
+
+// User- or owner-password protected:
+$pdf = PdfEditor::open('locked.pdf', 'secret');
+$pdf->setTitle('Updated title');
+$page = $pdf->appendPage();
+$page->cell(0, 10, 'New page added to an encrypted document');
+$pdf->save('locked-updated.pdf');
+```
+
+**Signing limitation.** Signing, adding document timestamps, and enabling LTV on an encrypted PDF is not yet supported. `PdfEditor` throws a `PdfException` with a clear message if a signature, timestamp, or LTV request is made on an encrypted source. Metadata edits, appended pages, and AcroForm field fills are fully supported.
 
 ## Updating metadata
 
@@ -120,7 +146,7 @@ See the [Digital Signatures](Digital-Signatures) page for the full API reference
 
 ## Limitations
 
-- Editing encrypted PDFs is not yet supported (`PdfEditor` rejects them at open time; use `PdfReader` / `Document::importPdf()` to read encrypted content).
+- Signing, adding document timestamps, and enabling LTV on an encrypted source PDF are not yet supported (`PdfEditor` throws a `PdfException` at sign time; metadata edits, appended pages, and form field fills work normally on encrypted sources).
 - Appearance generation (form-fill) uses Standard-14 `/DR` fonts only.
 - Form fields are not flattened after filling.
 - A source whose `/AcroForm` is a direct (inline) dictionary is rejected when signing - the `/AcroForm` must be an indirect reference.
