@@ -1,6 +1,6 @@
 # PDF/A Conformance
 
-Produce archival-grade PDF files that comply with ISO 19005 (PDF/A-2 or PDF/A-3). Call `$doc->enablePdfA()` before `save()` / `output()` and the library enforces all required constraints, embeds the necessary metadata and colour profile, and generates a file that passes veraPDF validation.
+Produce archival-grade PDF files that comply with ISO 19005 (PDF/A-2, PDF/A-3, or the PDF 2.0-based PDF/A-4). Call `$doc->enablePdfA()` before `save()` / `output()` and the library enforces all required constraints, embeds the necessary metadata and colour profile, and generates a file that passes veraPDF validation.
 
 ## Enabling PDF/A
 
@@ -32,6 +32,8 @@ $doc->save('archive.pdf');
 | `PdfALevel::A3B` | ISO 19005-3, level B | A-2b plus support for embedded associated files (e.g. Factur-X XML). |
 | `PdfALevel::A3U` | ISO 19005-3, level U | A-2u plus support for embedded associated files. |
 | `PdfALevel::A3A` | ISO 19005-3, level A | Accessible: A-3u plus a tagged logical structure tree. Auto-enables tagging. |
+| `PdfALevel::A4` | ISO 19005-4, PDF 2.0 | PDF/A-4: PDF 2.0-based archival. Unicode mapping mandatory, tagging not required, no conformance letter. Emits a `%PDF-2.0` header and no `/Info` dictionary. |
+| `PdfALevel::A4F` | ISO 19005-4, flavour F | A-4 plus support for embedded associated files (e.g. Factur-X XML). Adds `pdfaid:conformance` `F`. |
 
 ## Level A (accessible)
 
@@ -92,11 +94,42 @@ The same combination works for PDF/A-3a + PDF/UA-1 using `PdfALevel::A3A`.
 
 ## What `enablePdfA()` injects at output time
 
-1. **Forced metadata path.** The XMP packet, the `/Info` dictionary, and the document `/ID` pair are always written. Normally `/ID` and full XMP are optional.
+1. **Forced metadata path.** The XMP packet and the document `/ID` pair are always written. Normally `/ID` and full XMP are optional. For parts 2-3 the `/Info` dictionary is also written; PDF/A-4 omits it (see below).
 2. **sRGB output intent.** An `[OutputIntent]` array is added to the catalog referencing a bundled 588-byte littleCMS sRGB ICC profile (`/OutputConditionIdentifier (sRGB IEC61966-2.1)`).
-3. **`pdfaid` XMP schema.** A `pdfaid:part` (2 or 3) and `pdfaid:conformance` (B or U) block is prepended to the XMP packet.
+3. **`pdfaid` XMP schema.** For parts 2-3, a `pdfaid:part` (2 or 3) and `pdfaid:conformance` (B / U / A) block is prepended to the XMP packet. For PDF/A-4 the identification is `pdfaid:part` 4 plus `pdfaid:rev` 2020, with `pdfaid:conformance` `F` only for the A-4f flavour.
 
-The PDF version header is already `%PDF-1.7`, satisfying the PDF/A-2 and PDF/A-3 version requirements.
+For PDF/A-2 and PDF/A-3 the version header is `%PDF-1.7`, satisfying their version requirement. PDF/A-4 is PDF 2.0-based, so it emits a `%PDF-2.0` header instead.
+
+## PDF/A-4 (PDF 2.0)
+
+PDF/A-4 (ISO 19005-4:2020) is built on PDF 2.0 rather than PDF 1.7 and differs from parts 2-3 in three observable ways:
+
+- **`%PDF-2.0` header** instead of `%PDF-1.7`.
+- **No `/Info` trailer dictionary.** PDF 2.0 deprecates the document information dictionary, so PDF/A-4 forbids it; all metadata lives in the XMP stream. (Set values via `$doc->metadata()` exactly as before - they are written to XMP only.)
+- **Identification by revision.** XMP carries `pdfaid:rev` 2020 in place of a part-2/3 conformance letter. There is no `A`/`U`/`B` level: Unicode mapping is always mandatory and tagging is never required.
+
+The `A4F` flavour additionally permits embedded associated files and adds `pdfaid:conformance` `F`.
+
+```php
+use DragonOfMercy\PhpPdf\Document;
+use DragonOfMercy\PhpPdf\Font\Unit;
+use DragonOfMercy\PhpPdf\PdfA\AFRelationship;
+use DragonOfMercy\PhpPdf\PdfA\PdfALevel;
+
+$doc = new Document(Unit::MM);
+$doc->metadata()->title('Archival document (PDF 2.0)');
+$doc->registerFontFamily('Body', 'fonts/DejaVuSans.ttf');
+$doc->enablePdfA(PdfALevel::A4);
+
+$page = $doc->addPage();
+$page->setFont('Body', 12);
+$page->cell(0, 10, 'PDF/A-4 archival document');
+$doc->save('archive-pdfa4.pdf');
+
+// A-4f with an embedded Factur-X invoice
+$doc->enablePdfA(PdfALevel::A4F);
+$doc->attachFile(file_get_contents('factur-x.xml'), 'factur-x.xml', AFRelationship::Data, 'text/xml');
+```
 
 ## Font requirement
 
@@ -123,7 +156,7 @@ PDF/A-2u and A-3u require a valid ToUnicode CMap on every font. Custom embedded 
 | Document JavaScript (`addDocumentScript()`) is present. | PDF/A forbids embedded scripts. |
 | Appended revisions (`addSignature()`, `addDocumentTimestamp()`, `enableLtv()`) are present. | PDF/A forbids incremental updates of this kind. |
 
-Additionally, calling `attachFile()` on a document configured for PDF/A-2 (part 2) throws immediately because embedded associated files are only permitted at part 3.
+Additionally, calling `attachFile()` on a PDF/A level that forbids embedded files (PDF/A-2 and the base PDF/A-4) throws immediately. Embedded associated files are only permitted at part 3 (`A3B` / `A3U` / `A3A`) or with the PDF/A-4f flavour (`A4F`).
 
 ## Associated files (PDF/A-3 only)
 
@@ -172,7 +205,8 @@ Attachments work on documents **without** `enablePdfA()` as well; in that case t
 
 The library ships golden tests that pipe rendered output through veraPDF and assert `isCompliant="true"`. They auto-skip when a JRE or the veraPDF CLI jar are absent.
 
-- `tests/Golden/PdfA2ConformanceTest.php` - covers levels B, U, and A for parts 2 and 3, including the combined PDF/A-2a + PDF/UA-1 scenario (run against both `--flavour 2a` and `--flavour ua1`).
+- `tests/Golden/PdfA2ConformanceTest.php` - covers levels B, U, and A for parts 2 and 3, including the combined PDF/A-2a + PDF/UA-1 scenario (run against both `--flavour 2a` and `--flavour ua1`), and the PDF/A-4 / A-4f flavours (`--flavour 4` and `--flavour 4f`).
+- `tests/Golden/PdfA4Test.php` and `tests/Golden/PdfA4fTest.php` - byte-identity goldens for the two PDF/A-4 flavours.
 
 ```bash
 cd build/
