@@ -120,7 +120,13 @@ $pdf->save('application-filled.pdf');
 | Combobox | `string` | The export key of the chosen option. |
 | Listbox | `string\|list<string>` | Pass an array to select multiple items. |
 
-**Font support for appearances.** Appearance generation supports Standard-14 `/DR` fonts and non-Standard-14 simple fonts (Type1 / TrueType) that are embedded in the source `/DR`. When a field's `/DA` names an embedded simple font, the library reuses it from the source PDF - the font is referenced, not re-embedded - and uses its `/Widths` for measurement and its `/Encoding` (WinAnsiEncoding base, with `/Differences`) for encoding. Fail-fast limits that throw a `PdfException` naming the field: Type0 / composite embedded fonts are not yet supported; simple fonts with a base encoding other than WinAnsiEncoding are rejected; a font missing `/Widths` is rejected; and a character not representable in the font's encoding is rejected (no silent substitution).
+**Font support for appearances.** Appearance generation supports three categories of `/DR` font:
+
+- **Standard-14 fonts** (Helvetica, Courier, Times) - always available.
+- **Simple embedded fonts** (Type1 / TrueType): the library reuses the font from the source PDF (referenced, not re-embedded) and uses its `/Widths` for measurement and its `/Encoding` (WinAnsiEncoding base, with `/Differences`) for encoding.
+- **Composite embedded fonts** (Type0, Identity-H, CIDFontType2 / FontFile2): the library reuses the TrueType composite font from the source PDF and generates a 2-byte GID hex appearance stream. Supported encoding: Identity-H with a `CIDFontType2` descendant and an embedded `/FontFile2` (TrueType) program.
+
+Fail-fast limits that throw a `PdfException` naming the field: CFF (`/FontFile3`) composite fonts are not yet supported; non-Identity-H Type0 encodings are not yet supported; simple fonts with a base encoding other than WinAnsiEncoding are rejected; a font missing `/Widths` is rejected; and a character not representable in the font's encoding is rejected (no silent substitution).
 
 ## Flattening fields
 
@@ -164,7 +170,7 @@ See the [Digital Signatures](Digital-Signatures) page for the full API reference
 ## Limitations
 
 - Signing, adding document timestamps, and enabling LTV on an encrypted source PDF are not yet supported (`PdfEditor` throws a `PdfException` at sign time; metadata edits, appended pages, and form field fills work normally on encrypted sources).
-- Appearance generation (form-fill) supports Standard-14 fonts and non-Standard-14 simple fonts (Type1 / TrueType) embedded in the source `/DR`. Type0 / composite embedded fonts are not yet supported (the library throws a `PdfException` naming the field).
+- Appearance generation (form-fill) supports Standard-14 fonts, non-Standard-14 simple fonts (Type1 / TrueType) embedded in the source `/DR`, and Type0 composite fonts using Identity-H encoding with a `CIDFontType2` / `/FontFile2` TrueType descendant. CFF (`/FontFile3`) composite fonts and non-Identity-H Type0 encodings are not yet supported (the library throws a `PdfException` naming the field).
 - A source whose `/AcroForm` is a direct (inline) dictionary is rejected when signing - the `/AcroForm` must be an indirect reference.
 - The visible signature caption (when using `SignatureAppearance`) is drawn with Standard-14 Helvetica only.
 
