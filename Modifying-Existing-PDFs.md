@@ -1,6 +1,6 @@
 # Modifying Existing PDFs
 
-`PdfEditor::open()` (or `PdfEditor::fromBytes()`) opens an existing PDF and lets you update its metadata, append new pages, fill its AcroForm fields, and sign it - all without touching the original bytes. Every change is written as an appended incremental revision, so the original content (including any signatures already present) remains byte-for-byte intact.
+`PdfEditor::open()` (or `PdfEditor::fromBytes()`) opens an existing PDF and lets you update its metadata, append new pages, delete and reorder pages, fill its AcroForm fields, and sign it - all without touching the original bytes. Every change is written as an appended incremental revision, so the original content (including any signatures already present) remains byte-for-byte intact.
 
 Both classic xref tables and cross-reference streams (PDF 1.5+) are supported.
 
@@ -78,6 +78,43 @@ $pdf->save('contract-with-addendum.pdf');
 ```
 
 The appended page is part of the same incremental revision as any metadata edits you make, so a single `save()` / `output()` call writes everything at once.
+
+## Deleting and reordering pages
+
+`deletePages()` removes pages and `reorderPages()` changes their order. Both take **1-based** page numbers (page 1 is the first page), matching `PdfReader::page()`.
+
+```php
+use DragonOfMercy\PhpPdf\PdfEditor;
+
+$pdf = PdfEditor::open('report.pdf');
+
+$pdf->deletePages(2, 5);          // remove pages 2 and 5
+$pdf->reorderPages([3, 1, 2]);    // new order of the surviving pages, by original number
+
+$pdf->save('report-edited.pdf');
+```
+
+When you delete a page, any reference that pointed at it would otherwise dangle, so the editor cleans them up automatically:
+
+- **Bookmarks** (outline items) targeting a deleted page are removed; their surviving children are kept and promoted to the removed item's place.
+- **Named destinations** targeting a deleted page are removed.
+- **Internal links** (GoTo link annotations) targeting a deleted page are removed from the pages that remain. External links (URLs / email) are untouched.
+
+Reordering never breaks references: a page keeps its identity, only its position changes, so bookmarks and links keep resolving with no cleanup needed.
+
+You can combine the two in one call - deletions apply first and define the surviving set, then `reorderPages()` permutes those survivors (by their original numbers); any pages you appended with `appendPage()` come last. Both methods are written as a single appended incremental revision, so the original bytes stay intact, and both work on encrypted PDFs.
+
+Validation throws a `PdfException` with a clear message for an out-of-range or duplicate page number, an attempt to delete every page, or a `reorderPages()` argument that is not an exact permutation of the surviving pages.
+
+```php
+// Combined: drop page 2, then reorder the rest.
+PdfEditor::open('doc.pdf')
+    ->deletePages(2)
+    ->reorderPages([3, 1])
+    ->save('doc-edited.pdf');
+```
+
+**Limits.** The page tree is rewritten and the page objects of deleted pages become unreferenced (the incremental model never rewrites the original bytes, so file size is not reclaimed). Destinations expressed as a remote/explicit page *number* rather than a page reference, and the structure tree of a tagged PDF, are not adjusted. Signing in the same call as a page operation is not supported - apply the page operations first, save, then sign the result.
 
 ## Filling form fields
 
@@ -172,6 +209,7 @@ See the [Digital Signatures](Digital-Signatures) page for the full API reference
 - Signing, adding document timestamps, and enabling LTV on an encrypted source PDF are not yet supported (`PdfEditor` throws a `PdfException` at sign time; metadata edits, appended pages, and form field fills work normally on encrypted sources).
 - Appearance generation (form-fill) supports Standard-14 fonts, non-Standard-14 simple fonts (Type1 / TrueType) embedded in the source `/DR`, and Type0 composite fonts using Identity-H encoding with a `CIDFontType2` / `/FontFile2` TrueType descendant. CFF (`/FontFile3`) composite fonts and non-Identity-H Type0 encodings are not yet supported (the library throws a `PdfException` naming the field).
 - A source whose `/AcroForm` is a direct (inline) dictionary is rejected when signing - the `/AcroForm` must be an indirect reference.
+- Page deletion does not reclaim the deleted page objects' bytes (incremental model), does not adjust remote/explicit page-number destinations or a tagged PDF's structure tree, and cannot be combined with signing in the same call.
 - The visible signature caption (when using `SignatureAppearance`) is drawn with Standard-14 Helvetica only.
 
 ## See also
