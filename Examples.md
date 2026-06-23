@@ -30,6 +30,7 @@ can see what each script produces before running it.
 | [example-catalog.php](https://github.com/dragonofmercy/php-pdf/blob/main/examples/example-catalog.php) | [view PDF](https://github.com/dragonofmercy/php-pdf/blob/main/examples/example-catalog.pdf) | Product catalogue | Card grid of [cells](Cells), embedded [raster image](Images) reused across cards, clickable [links](Bookmarks-and-Hyperlinks) |
 | [example-svg-poster.php](https://github.com/dragonofmercy/php-pdf/blob/main/examples/example-svg-poster.php) | [view PDF](https://github.com/dragonofmercy/php-pdf/blob/main/examples/example-svg-poster.pdf) | Vector poster | Full-page inline [SVG](SVG-Support): gradients, shapes, selectable text |
 | [example-financials.php](https://github.com/dragonofmercy/php-pdf/blob/main/examples/example-financials.php) | [view PDF](https://github.com/dragonofmercy/php-pdf/blob/main/examples/example-financials.pdf) | Quarterly financials | [Table](Tables) cell spanning: grouped headers (H1 / H2 band over quarter columns, rising "Item" header) and full-width section banners via `colSpan` |
+| [example-rtl.php](https://github.com/dragonofmercy/php-pdf/blob/main/examples/example-rtl.php) | [view PDF](https://github.com/dragonofmercy/php-pdf/blob/main/examples/example-rtl.pdf) | Right-to-left showcase | Hebrew, Arabic and Persian on one page with [RTL](Right-to-Left-Text) base direction, Arabic / Persian cursive shaping, mixed bidi runs, and an RTL [table](Tables) column |
 
 ## See also
 
