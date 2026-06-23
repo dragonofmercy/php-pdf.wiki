@@ -2,7 +2,43 @@
 
 phppdf implements the Unicode Bidirectional Algorithm (UAX #9) so Hebrew - and any other RTL script - renders in the correct visual order on `cell()` and table text cells. The feature is entirely opt-in: output is byte-identical when no direction is set and no RTL characters are present.
 
-> **Coverage:** Hebrew is fully supported. Arabic cursive shaping is also supported: letters are joined using the correct contextual presentation forms and the mandatory lam-alef ligatures are formed automatically. See [Arabic shaping](#arabic-shaping) for the font requirement and usage.
+> **Coverage:** Hebrew is fully supported. Arabic and Persian (Farsi) cursive shaping is also supported: letters are joined using the correct contextual presentation forms and the mandatory lam-alef ligatures are formed automatically. See [Arabic shaping](#arabic-shaping) for the font requirement and usage.
+
+## Complete example
+
+A runnable script rendering Hebrew, Arabic, and Persian on one page. Hebrew needs a Hebrew-capable font; Arabic and Persian share one cursive shaper, so a single Arabic/Persian font (with the presentation-form block in its cmap) covers both.
+
+```php
+<?php
+
+require 'vendor/autoload.php';
+
+use DragonOfMercy\PhpPdf\Document;
+use DragonOfMercy\PhpPdf\Font;
+use DragonOfMercy\PhpPdf\Text\Direction;
+
+$doc = new Document();
+$doc->setBaseDirection(Direction::RTL);
+
+$doc->registerFontFamily('hebrew',  regular: __DIR__ . '/fonts/OpenSansHebrew-Regular.ttf');
+$doc->registerFontFamily('persian', regular: __DIR__ . '/fonts/Vazirmatn-Regular.ttf');
+
+$page = $doc->addPage();
+
+// Hebrew - "Shalom"
+$page->setFont(Font::custom('hebrew'), 16);
+$page->cell(x: 20, y: 30, w: 170, text: "\u{05E9}\u{05DC}\u{05D5}\u{05DD}");
+
+// Arabic - "marhaban"; letters join and the lam-alef ligature forms automatically.
+$page->setFont(Font::custom('persian'), 16);
+$page->cell(x: 20, y: 45, w: 170, text: "\u{0645}\u{0631}\u{062D}\u{0628}\u{0627}");
+
+// Persian / Farsi - same shaper, plus Persian-only letters.
+$page->cell(x: 20, y: 60, w: 170, text: "\u{067E}\u{0627}\u{0631}\u{0633}\u{06CC}"); // "Parsi"
+$page->cell(x: 20, y: 75, w: 170, text: "\u{06AF}\u{0644}");                         // "gol" (flower)
+
+$doc->save('rtl.pdf');
+```
 
 ## The `Direction` enum
 
@@ -213,6 +249,26 @@ use DragonOfMercy\PhpPdf\Text\Direction;
 $rows = [
     ['id' => '1', 'name' => Cell::of("\u{0645}\u{0631}\u{062D}\u{0628}\u{0627}")->direction(Direction::RTL)],
 ];
+```
+
+### Persian (Farsi)
+
+Persian uses the Arabic script and is handled by the same cursive shaper - no extra configuration beyond setting an RTL direction and an appropriate font. In addition to the standard Arabic letters, the Persian-specific letters are shaped with their correct contextual forms:
+
+- pe (U+067E), che (U+0686), jeh (U+0698)
+- gaf (U+06AF), Persian kaf / keheh (U+06A9), Farsi yeh (U+06CC)
+
+The font requirement is the same as for Arabic, with one caveat: the cmap must also contain the *Persian* presentation forms (for example gaf maps to U+FB92-U+FB95), which some Arabic-only fonts omit. A dedicated Persian font such as Vazirmatn covers them.
+
+```php
+use DragonOfMercy\PhpPdf\Font;
+use DragonOfMercy\PhpPdf\Text\Direction;
+
+$doc->registerFontFamily('persian', regular: __DIR__ . '/fonts/Vazirmatn-Regular.ttf');
+$page->setFont(Font::custom('persian'), 14);
+
+// "Parsi" - the Persian word for the Persian language (uses pe and Farsi yeh).
+$page->cell(x: 20, y: 30, w: 170, text: "\u{067E}\u{0627}\u{0631}\u{0633}\u{06CC}", direction: Direction::RTL);
 ```
 
 ### Limitations
