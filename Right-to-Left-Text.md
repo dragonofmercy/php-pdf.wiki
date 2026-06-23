@@ -180,7 +180,7 @@ $page->table($columns, $rows, x: 15, y: 30, width: 180);
 The bidi algorithm handles mixed LTR/RTL runs within a single line automatically. The base direction controls how RTL and LTR runs are ordered relative to each other at the paragraph level:
 
 ```php
-// Base direction RTL: the Hebrew word appears to the right of the Latin word on the same line.
+// Base direction RTL: "Hello" (the first logical word) stays on the right and the Hebrew word is placed to its left.
 $page->cell(
     x: 20, y: 30, w: 170,
     text: "Hello \u{05E9}\u{05DC}\u{05D5}\u{05DD}",
