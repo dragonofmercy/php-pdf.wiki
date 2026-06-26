@@ -108,6 +108,20 @@ $page->image($brand, x: 20, y: 80, w: 60);
 
 The same four dimension rules apply. Caching works identically: one SVG embed, N placements.
 
+## WebP
+
+WebP images load exactly like JPEG and PNG - pass the bytes or a path to
+`Image::fromFile()` / `Image::fromBytes()` and the format is detected automatically:
+
+```php
+$logo = Image::fromFile('logo.webp');
+$page->image($logo, x: 20, y: 20, w: 40);
+```
+
+Lossy, lossless, and alpha (transparency) WebP are all supported; an animated WebP
+uses its first frame. Decoding needs either the **imagick** or the **gd** PHP
+extension (imagick is preferred). Without one, adding a WebP throws a clear error.
+
 ## See also
 
 - [Examples](Examples) - see `example-catalog.php`
