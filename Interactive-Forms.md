@@ -302,6 +302,8 @@ $page->field(SignatureField::invisible(name: 'approval'));
 
 Both named constructors accept optional `required`, `readOnly`, and `tooltip` parameters. `SignatureField` does not support JavaScript `actions`.
 
+To add a signature field to a PDF you did not generate, use `PdfEditor::addSignatureField()` (see [Modifying Existing PDFs](Modifying-Existing-PDFs#adding-a-signature-field)).
+
 ## See also
 
 - [Form JavaScript Actions](Form-JavaScript-Actions)

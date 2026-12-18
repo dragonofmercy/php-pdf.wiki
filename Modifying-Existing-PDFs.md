@@ -178,7 +178,9 @@ $editor->save('flattened.pdf');
 ```
 
 Flattening burns each widget's appearance into the page content and removes the
-interactivity. Signature and push-button fields are preserved. It works on
+interactivity. When the form says its stored appearances may be out of date, the
+fields are redrawn from their current values first, and a text field with an
+automatic font size shrinks long values to fit. Signature and push-button fields are preserved. It works on
 encrypted sources and is written as an incremental revision, so the original
 bytes stay intact.
 
