@@ -74,7 +74,7 @@ if ($reader->isEncrypted()) {
 }
 ```
 
-**Editing encrypted PDFs is not yet supported.** `PdfEditor::open()` / `PdfEditor::fromBytes()` reject encrypted sources with a clear message. Use `PdfReader` (or `Document::importPdf()`) to read the content, then build a new document if edits are needed.
+Encrypted PDFs can also be edited: `PdfEditor::open()` / `PdfEditor::fromBytes()` take the same optional password and re-encrypt the appended revision with the source scheme. Signing an encrypted PDF is not supported yet (see [Modifying Existing PDFs](Modifying-Existing-PDFs)).
 
 ## Limits
 
