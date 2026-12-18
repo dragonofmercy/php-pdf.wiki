@@ -182,6 +182,24 @@ interactivity. Signature and push-button fields are preserved. It works on
 encrypted sources and is written as an incremental revision, so the original
 bytes stay intact.
 
+## Adding a signature field
+
+Some e-signature services expect a PDF that already has an empty signature field where the signer should sign. `addSignatureField()` adds one to an existing page, using the same `SignatureField` as a new document:
+
+```php
+use DragonOfMercy\PhpPdf\Form\SignatureField;
+use DragonOfMercy\PhpPdf\PdfEditor;
+
+$editor = PdfEditor::open('contract.pdf');
+$editor->addSignatureField(2, SignatureField::visible(50, 680, 200, 50, name: 'Client', required: true));
+$editor->addSignatureField(2, SignatureField::visible(320, 680, 200, 50, name: 'Agent'));
+$editor->save('contract-to-sign.pdf');
+```
+
+The first argument is the page number (starting at 1). Coordinates are in points from the top-left corner of the page. The field stays unsigned: send the file to the signing service, or open it again later and sign it with `sign(field: 'Client')`. You cannot sign a field in the same call that adds it.
+
+It works on PDFs with or without an existing form, on encrypted PDFs, and together with filling and flattening fields.
+
 ## Signing
 
 `PdfEditor::sign()`, `addSignature()`, `addDocumentTimestamp()`, and `enableLtv()` work on an opened PDF with full parity to `Document`. Each signature, document timestamp, or `/DSS` is written as a stacked incremental revision that leaves the original bytes intact and cryptographically covers every prior byte - including any metadata edits, appended pages, and field fills, which are written as the first revision.
