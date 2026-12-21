@@ -2,6 +2,27 @@
 
 Clone the repository and run every command from its root.
 
+## Issue first
+
+Open an issue before writing code. Most of the time a pull request is not needed: a clear issue is enough, and it is usually the faster way to get a fix or a feature released.
+
+The project history shows this. Issue #3 (wrong glyphs when filling a form saved by Acrobat) came with PR #4, which was merged but still needed a follow-up commit. PR #5 (form flattening and signature fields) was closed and its features were reimplemented from scratch, with credit to the author in the CHANGELOG. In both cases, what helped most was the description of the problem and a file that reproduced it.
+
+This is not about the quality of the PRs. A change to this library has to fit constraints that are hard to see from outside:
+
+- Most tests compare the generated PDF byte for byte with a reference file, so a small change in the output means regenerating and checking golden fixtures.
+- PHPStan runs at level max with no ignores.
+- The public API follows SemVer since 1.0, so a new method or option is a long-term commitment and its name and shape get discussed before it lands.
+- The code follows conventions (value objects, units, internal namespaces) that are described in [Architecture](Internals-Architecture) but are easy to miss.
+
+A good issue gives:
+
+- the PHP code that produces the problem, as short as possible;
+- the PDF that shows it (input file for editing or form filling, output file for generation), or a link to one;
+- the viewer it was seen in (Acrobat, Chrome, Firefox, macOS Preview...) and what you expected instead.
+
+From there, I fix it or build it, and your report is credited in the CHANGELOG. If you still want to send a PR, say so in the issue first, so we can agree on the approach before you spend time on it.
+
 ## Setup
 
 ```bash
