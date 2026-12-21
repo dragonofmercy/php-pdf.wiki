@@ -1,12 +1,12 @@
 # Contributing
 
-The library lives entirely under `build/`. All commands must be run from that directory, not from the repository root.
+Clone the repository and run every command from its root.
 
 ## Setup
 
 ```bash
-git clone https://github.com/dragonofmercy/phppdf.git
-cd build/
+git clone https://github.com/dragonofmercy/php-pdf.git
+cd php-pdf
 composer install
 ```
 

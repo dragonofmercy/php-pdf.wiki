@@ -251,7 +251,6 @@ With tagging off, a plain area-link annotation is used (unchanged from before). 
 The library ships golden tests (`tests/Golden/TaggingGoldenTest.php`) that render tagged cell, figure, table, Markdown, a full UA document, and a UA document with tagged links, each `qpdf --check`-validated. A dedicated test (`tests/Golden/VeraPdfUa1Test.php`) renders the UA documents (including the one with links) and runs them through the veraPDF `ua1` profile, asserting `isCompliant`. The qpdf and veraPDF checks auto-skip when the tools are absent. Run them with:
 
 ```bash
-cd build/
 vendor/bin/phpunit tests/Golden/TaggingGoldenTest.php tests/Golden/VeraPdfUa1Test.php
 ```
 

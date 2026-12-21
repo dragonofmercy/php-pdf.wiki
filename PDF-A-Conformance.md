@@ -251,7 +251,6 @@ The library ships golden tests that pipe rendered output through veraPDF and ass
 - `tests/Golden/PdfA4Test.php` and `tests/Golden/PdfA4fTest.php` - byte-identity goldens for the two PDF/A-4 flavours.
 
 ```bash
-cd build/
 vendor/bin/phpunit tests/Golden/PdfA2ConformanceTest.php
 vendor/bin/phpunit tests/Golden/PdfA1bTest.php tests/Golden/PdfA1aTest.php
 ```
